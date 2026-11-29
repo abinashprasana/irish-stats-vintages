@@ -1,0 +1,97 @@
+# Chosen on 2026-11-29 from the live CSO collection (tables updated in the last 90 days)
+# and the ECB Data Portal. CSO series are one table narrowed to one code per dimension.
+# status: active, retired or replaced. Only active series are captured.
+
+series:
+  - id: cpi_all_items
+    source: cso
+    code: CPM20
+    dimensions: {STATISTIC: CPM20C06, C04624V05409: CP00}
+    frequency: monthly
+    title: Consumer Price Index, all items, base December 2023 = 100
+    why: Headline consumer prices on the national measure.
+    status: active
+
+  - id: residential_property_prices
+    source: cso
+    code: HPM09
+    dimensions: {STATISTIC: HPM09C01, C02803V03373: "-"}
+    frequency: monthly
+    title: Residential Property Price Index, national, base 2015 = 100
+    why: Housing costs. The CSO marks updates to this table as routine revisions.
+    status: active
+
+  - id: unemployment_rate
+    source: cso
+    code: MUM01
+    dimensions: {STATISTIC: MUM01C02, C02076V02508: "316", C02199V02655: "-"}
+    frequency: monthly
+    title: Seasonally adjusted monthly unemployment rate, ages 15 to 74
+    why: Headline labour market measure, subject to routine revision.
+    status: active
+
+  - id: gdp_constant_prices
+    source: cso
+    code: NAQ03
+    dimensions: {STATISTIC: NAQ03S04, C02196V02652: "-"}
+    frequency: quarterly
+    title: GDP at constant market prices, seasonally adjusted, euro million
+    why: Headline national accounts figure. National accounts are often revised.
+    status: active
+
+  - id: modified_domestic_demand
+    source: cso
+    code: NAQ05
+    dimensions: {STATISTIC: NAQ05S02, C03331V04018: "0165"}
+    frequency: quarterly
+    title: Modified total domestic demand at constant market prices, seasonally adjusted
+    why: A measure of the domestic economy with less distortion from multinationals than GDP.
+    status: active
+
+  - id: goods_exports
+    source: cso
+    code: TSM01
+    dimensions: {STATISTIC: TSM01S2, C02196V02652: "-"}
+    frequency: monthly
+    title: Total merchandise exports, seasonally adjusted, euro thousand
+    why: Headline trade figure.
+    status: active
+
+  - id: retail_sales_volume
+    source: cso
+    code: RSM08
+    dimensions: {STATISTIC: RSM08C04, C02583V03135: V3970}
+    frequency: monthly
+    title: Retail sales volume, all retail businesses, adjusted, base 2021 = 100
+    why: Monthly activity measure, subject to routine revision.
+    status: active
+
+  - id: ecb_hicp_annual_rate
+    source: ecb
+    code: HICP.M.IE.N.000000.4D0.ANR
+    frequency: monthly
+    title: Ireland HICP, all items, annual rate of change
+    why: Harmonised inflation, comparable across the euro area. Replaces the old ICP series.
+    status: active
+
+  - id: ecb_icp_annual_rate
+    source: ecb
+    code: ICP.M.IE.N.000000.4.ANR
+    frequency: monthly
+    title: Ireland HICP, all items, annual rate of change (old ICP dataset)
+    why: >
+      Not captured. The ECB discontinued the ICP dataset on 4 February 2026 and replaced it
+      with the HICP dataset.
+    status: replaced
+    replaced_by: ecb_hicp_annual_rate
+
+  - id: cso_cpm01
+    source: cso
+    code: CPM01
+    frequency: monthly
+    title: Consumer Price Index (table CPM01)
+    why: >
+      Excluded. Last updated 2026-01-15 with data to December 2025, and absent from the tables
+      updated in the 90 days to 2026-11-29. The reason is unverified. Which table replaces it
+      is also unverified.
+    status: retired

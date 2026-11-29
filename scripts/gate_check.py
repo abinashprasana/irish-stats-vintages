@@ -10,7 +10,6 @@ import io
 import json
 import os
 import sys
-import time
 import xml.etree.ElementTree as ET
 from collections import defaultdict
 from datetime import UTC, datetime, timedelta
@@ -18,6 +17,8 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 import httpx
+
+from vintage.sources import http
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "gate"
@@ -45,47 +46,26 @@ WIDE_FLOWS = {
 
 
 class Client:
-    """Sequential GET with pacing, a small retry and a log of every request."""
+    """The shared paced client, plus saving each response so the report can be checked."""
 
-    def __init__(self, min_gap: float = 1.0, **kwargs):
-        contact = os.environ.get("CONTACT")
-        agent = "vintage-archive/0.1" + (f" (+{contact})" if contact else "")
-        self.http = httpx.Client(
-            headers={"User-Agent": agent}, timeout=180, follow_redirects=True, **kwargs
-        )
-        self.min_gap = min_gap
-        self.last = float("-inf")
-        self.log: list[dict] = []
+    def __init__(self, **kwargs):
+        self.http = http.Client(**kwargs)
+        self.log = self.http.log
         self.failed = False
 
     def get(self, url: str, name: str, params: dict | None = None) -> bytes | None:
         """Return the body of a 200 response, saved to data/gate/{name}. Otherwise None."""
-        for attempt in range(3):
-            time.sleep(max(0.0, self.last + self.min_gap * (1 + 4 * attempt) - time.monotonic()))
-            self.last = time.monotonic()
-            try:
-                response = self.http.get(url, params=params)
-                status, body = response.status_code, response.content
-                shown = str(response.request.url)
-            except httpx.HTTPError as error:
-                status, body, shown = type(error).__name__, b"", url
-            self.log.append(
-                {
-                    "url": shown,
-                    "status": status,
-                    "bytes": len(body),
-                    "seconds": round(time.monotonic() - self.last, 2),
-                }
-            )
-            print(status, len(body), shown, flush=True)
-            if status == 200:
-                OUT.mkdir(parents=True, exist_ok=True)
-                (OUT / name).write_bytes(body)
-                return body
-            if not (isinstance(status, str) or status == 429 or status >= 500):
-                break
+        try:
+            response = self.http.get(url, params)
+        except httpx.HTTPError:
+            self.failed = True
+            return None
+        if response.status_code == 200:
+            OUT.mkdir(parents=True, exist_ok=True)
+            (OUT / name).write_bytes(response.content)
+            return response.content
         # 404 is how SDMX says "no data", which is an answer and not a block.
-        self.failed |= status != 404
+        self.failed |= response.status_code != 404
         return None
 
 

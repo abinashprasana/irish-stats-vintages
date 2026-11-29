@@ -5,3 +5,4 @@ __pycache__/
 data/gate/
 *.duckdb
 .env
+.tmp_dagster_home_*/

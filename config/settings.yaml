@@ -1,0 +1,5 @@
+# A series is reported stale when its source has published nothing for this many days.
+# These are design choices, not rules the sources have stated.
+max_age_days:
+  monthly: 60
+  quarterly: 130
