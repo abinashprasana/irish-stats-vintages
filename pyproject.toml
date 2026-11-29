@@ -1,0 +1,16 @@
+[project]
+name = "vintage"
+version = "0.1.0"
+description = "Archive of Irish economic statistics that keeps every published version of each figure"
+requires-python = ">=3.12,<3.13"
+dependencies = ["httpx"]
+
+[dependency-groups]
+dev = ["pytest", "ruff"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
