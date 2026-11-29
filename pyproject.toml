@@ -5,12 +5,23 @@ description = "Archive of Irish economic statistics that keeps every published v
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "dagster>=1.13.31",
+    "dagster-dbt>=0.29.31",
+    "dbt-core>=1.12.7",
+    "dbt-duckdb>=1.11.1",
+    "duckdb>=2.0.1",
     "httpx",
+    "pandas>=3.1.1",
+    "pandera[pandas]>=0.36.0",
+    "pyarrow>=26.0.1",
     "pyyaml>=6.0.4",
 ]
 
 [dependency-groups]
-dev = ["pytest", "ruff"]
+dev = [
+    "hypothesis>=6.170.24",
+    "pytest",
+    "ruff",
+]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

@@ -1,0 +1,12 @@
+name: vintage
+profile: vintage
+
+model-paths: [models]
+macro-paths: [macros]
+test-paths: [tests]
+
+models:
+  vintage:
+    +materialized: table
+    staging:
+      +materialized: view

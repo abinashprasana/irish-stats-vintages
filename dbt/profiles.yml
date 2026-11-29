@@ -1,0 +1,7 @@
+# VINTAGE_DATA is the data folder. The default works when dbt is run from the repository root.
+vintage:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: "{{ env_var('VINTAGE_DATA', 'data') }}/vintage.duckdb"

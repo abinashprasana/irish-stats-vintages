@@ -4,7 +4,7 @@ import csv
 import io
 from datetime import datetime
 
-from vintage.sources.cso import SchemaError
+from vintage import SchemaError
 from vintage.sources.http import Client
 
 BASE = "https://data-api.ecb.europa.eu/service/data"

@@ -11,14 +11,14 @@ from pathlib import Path
 
 import httpx
 
-from vintage import config
+from vintage import SchemaError, config
 from vintage.sources import cso, ecb
 from vintage.sources.http import Client
 from vintage.store import raw
 
 log = logging.getLogger("vintage.capture")
 
-FAILURES = (httpx.HTTPError, cso.SchemaError)
+FAILURES = (httpx.HTTPError, SchemaError)
 
 
 def read_state(data: Path, source: str) -> dict:

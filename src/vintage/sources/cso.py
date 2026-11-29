@@ -3,13 +3,10 @@
 import json
 from datetime import date, datetime
 
+from vintage import SchemaError
 from vintage.sources.http import Client
 
 BASE = "https://ws.cso.ie/public/api.restful/PxStat.Data.Cube_API"
-
-
-class SchemaError(ValueError):
-    """The source answered, but not with the shape this project relies on."""
 
 
 def timestamp(text: str) -> datetime:

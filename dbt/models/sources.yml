@@ -1,0 +1,40 @@
+sources:
+  - name: capture
+    tables:
+      - name: observations
+        description: The append only record. Written by Python, only ever read here.
+        config:
+          external_location: "{{ env_var('VINTAGE_DATA', 'data') }}/observations/*/*.parquet"
+        columns:
+          - name: series_id
+            data_tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: ref('mart_series_catalogue')
+                    field: series_id
+          - name: source
+            data_tests: [not_null]
+          - name: period
+            data_tests: [not_null]
+          - name: published_at
+            data_tests: [not_null]
+          - name: fetched_at
+            data_tests: [not_null]
+          - name: payload_hash
+            data_tests: [not_null]
+          - name: vintage_origin
+            data_tests:
+              - not_null
+              - accepted_values:
+                  arguments:
+                    values: [source_history, observed]
+      - name: series
+        description: The series list from config/series.yaml, with when each was last checked.
+        config:
+          external_location: "{{ env_var('VINTAGE_DATA', 'data') }}/series.parquet"
+          # Freshness is about when we last heard from the source, not when a value changed.
+          loaded_at_field: last_seen
+          freshness:
+            error_after: {count: 3, period: day}
+            filter: "status = 'active'"

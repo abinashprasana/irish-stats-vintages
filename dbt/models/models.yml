@@ -1,0 +1,41 @@
+models:
+  - name: vintages
+    columns:
+      - name: series_id
+        data_tests: [not_null]
+      - name: period
+        data_tests: [not_null]
+      - name: published_at
+        data_tests: [not_null]
+      - name: vintage_origin
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [source_history, observed]
+  - name: mart_series_catalogue
+    columns:
+      - name: series_id
+        data_tests: [not_null, unique]
+      - name: status
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [active, retired, replaced]
+  - name: mart_asof
+    columns:
+      - name: series_id
+        data_tests: [not_null]
+      - name: period
+        data_tests: [not_null]
+  - name: mart_revisions
+    columns:
+      - name: first_release_seen
+        data_tests: [not_null]
+  - name: mart_release_diff
+    columns:
+      - name: change_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [new, revised, withdrawn]

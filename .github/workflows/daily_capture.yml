@@ -17,16 +17,18 @@ concurrency:
 jobs:
   capture:
     runs-on: ubuntu-latest
+    env:
+      CONTACT: ${{ vars.CONTACT }}
+      VINTAGE_DATA: ${{ github.workspace }}/data
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --frozen --no-dev
-      - run: >
-          uv run --no-dev dagster asset materialize
-          -f orchestration/definitions.py --select "raw_cso,raw_ecb"
-        env:
-          CONTACT: ${{ vars.CONTACT }}
-      # Commit even when the capture failed: what was fetched and the run record both matter.
+      - run: uv run --no-dev dbt parse --project-dir dbt --profiles-dir dbt
+      - run: uv run --no-dev dagster asset materialize -f orchestration/definitions.py --select "raw_cso*,raw_ecb*"
+      - name: Fail if a source has not been heard from
+        run: uv run --no-dev dbt source freshness --project-dir dbt --profiles-dir dbt
+      # Commit even when something failed: what was fetched and the run record both matter.
       - name: Commit new data
         if: always()
         run: |
