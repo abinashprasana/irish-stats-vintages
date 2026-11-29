@@ -1,0 +1,4 @@
+{"source": "ecb", "at": "2026-11-29T19:14:44.817465+00:00", "stored": ["HICP.M.IE.N.000000.4D0.ANR"], "unchanged": [], "errors": [], "stale": [], "requests": 1, "bytes": 152372}
+{"source": "cso", "at": "2026-11-29T19:14:44.638654+00:00", "stored": ["CPM20", "HPM09", "MUM01", "NAQ03", "NAQ05", "TSM01", "RSM08"], "unchanged": [], "errors": [], "stale": [], "requests": 7, "bytes": 607077}
+{"source": "cso", "at": "2026-11-29T19:15:06.019061+00:00", "stored": [], "unchanged": ["CPM20", "HPM09", "MUM01", "NAQ03", "NAQ05", "TSM01", "RSM08"], "errors": [], "stale": [], "requests": 1, "bytes": 238149}
+{"source": "ecb", "at": "2026-11-29T19:15:06.219933+00:00", "stored": [], "unchanged": ["HICP.M.IE.N.000000.4D0.ANR"], "errors": [], "stale": [], "requests": 1, "bytes": 152372}
