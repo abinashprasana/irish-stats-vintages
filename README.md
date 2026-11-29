@@ -13,7 +13,8 @@ It cannot show what a figure was before then.
 
 The plan was to also load past versions from the European Central Bank (ECB). A check on
 29 November 2026 asked for history on 54 Irish series and two euro area series, and no request
-returned an older value. The reason is unverified. The project was therefore narrowed to capturing
+returned an older value. The reason is unverified. The ECB Real-Time Database was also checked, and
+it holds no Irish series. The project was therefore narrowed to capturing
 forward from now. The full results are in [docs/GATE_RESULTS.md](docs/GATE_RESULTS.md).
 
 ## What is verified and what is not
@@ -134,7 +135,8 @@ No licence has been chosen for the code yet.
 
 Keeping data vintages is an established idea. See the Federal Reserve Bank of St. Louis ALFRED
 archive, the ECB Real-Time Database and the real time data set described by Croushore and Stark.
-This project does not claim to be new. What it offers is an open, automated capture of Irish
+MacroTrace was named in the project brief and has not been reviewed here. This project does not
+claim to be new. What it offers is an open, automated capture of Irish
 series, a revision band and a weekly feed of changes.
 
 Forecasting, backtests and a frontend are out of scope. See [docs/ROADMAP.md](docs/ROADMAP.md).

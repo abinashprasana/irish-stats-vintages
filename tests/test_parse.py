@@ -88,3 +88,12 @@ def test_a_bad_payload_stops_its_series_and_leaves_the_others(tmp_path):
     assert run["appended"] == {"beta": 1}
     # The payload after the bad one waits, so nothing is applied out of order.
     assert len(list(tmp_path.glob("observations/alpha/*.parquet"))) == 1
+
+
+def test_a_missing_raw_file_stops_only_its_series(tmp_path):
+    capture_table(tmp_path, "T1", 2, 2, {"202601": 1.0})
+    capture_table(tmp_path, "T2", 2, 2, {"202601": 3.0})
+    next(tmp_path.glob("raw/cso/T1/*/*.gz")).unlink()
+    run = ingest(tmp_path, SERIES)
+    assert [e["code"] for e in run["errors"]] == ["alpha"]
+    assert run["appended"] == {"beta": 1}

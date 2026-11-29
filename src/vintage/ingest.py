@@ -58,7 +58,8 @@ def ingest(data: Path = config.DATA, series: list[dict] | None = None) -> dict:
             continue
         try:
             run["appended"][entry["id"]] = ingest_series(data, entry)
-        except (SchemaError, pandera.errors.SchemaError) as error:
+        # OSError covers a raw file that is missing or not valid gzip.
+        except (SchemaError, pandera.errors.SchemaError, OSError) as error:
             # The series stops here so that later payloads are not applied out of order.
             run["errors"].append({"code": entry["id"], "error": str(error)[:500]})
     export_series(data, series)

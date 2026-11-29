@@ -56,6 +56,9 @@ Quirks:
 * `updatedAfter` returns only changed rows, and without `VALID_FROM`. The capture therefore fetches
   the whole series each time and compares hashes.
 * The HICP series lists months from 1989 with no value before 1997.
+* The ECB Real-Time Database is on the portal as dataflow `RTD`. On 29 November 2026 its 278 series
+  covered the euro area (`S0`), the United States and Japan, with no Irish series, so it cannot
+  supply Irish vintages.
 * National accounts and labour flows are published under the `ESTAT` and `EUROSTAT` agencies, not
   `ECB`.
 

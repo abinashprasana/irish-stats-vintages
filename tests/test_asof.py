@@ -190,3 +190,10 @@ def test_release_diff_names_each_change(marts):
         ("2026-01", "revised"),
         ("2026-03", "new"),
     ]
+
+
+def test_a_timestamp_after_we_saw_the_value_is_capped():
+    # A source clock ahead of ours would otherwise hide a value on the day we saw it.
+    seen = datetime(2026, 1, 2, 12, 30)
+    [row] = observations.new_rows({}, [("2026-01", 1.0, seen + timedelta(hours=3))], seen, None)
+    assert row == ("2026-01", 1.0, seen)

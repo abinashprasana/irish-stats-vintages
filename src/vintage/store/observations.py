@@ -41,6 +41,8 @@ def new_rows(
     """
 
     def dated(published_at: datetime) -> datetime:
+        # Nothing became known after we saw it, so a source clock ahead of ours is capped.
+        published_at = min(published_at, fetched_at)
         if previous_fetch is None or published_at > previous_fetch:
             return published_at
         return fetched_at

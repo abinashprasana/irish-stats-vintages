@@ -26,6 +26,9 @@ A row is added when a value differs from the last one stored for that series and
 
 ## Dating a value
 
+A value cannot have become known after we saw it, so a source timestamp later than our fetch is
+replaced by the fetch time.
+
 The source's timestamp is used only if it is later than the previous capture that was ingested.
 Otherwise the source changed something without moving its timestamp, and using it would claim the
 new value was known on a day when we saw the old one. The row is then dated when we fetched it. A
