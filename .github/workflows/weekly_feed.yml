@@ -1,0 +1,39 @@
+# Not yet run on GitHub, so this workflow is unverified.
+name: weekly_feed
+
+on:
+  schedule:
+    # Mondays, so the week that has just ended is reported.
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data-commits
+  cancel-in-progress: false
+
+jobs:
+  feed:
+    runs-on: ubuntu-latest
+    env:
+      VINTAGE_DATA: ${{ github.workspace }}/data
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen --no-dev
+      - run: uv run --no-dev dbt parse --project-dir dbt --profiles-dir dbt
+      # No capture here: the database is rebuilt from what the daily runs committed.
+      - run: >
+          uv run --no-dev dagster asset materialize -f orchestration/definitions.py
+          --select "capture/observations,capture/series,stg_cso,stg_ecb,vintages,mart_asof,mart_release_diff,mart_revisions,mart_series_catalogue,weekly_feed"
+      - name: Commit the feed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add feed data/runs.jsonl
+          git diff --cached --quiet && exit 0
+          git commit -m "feed: weekly changes $(date -u +%F)"
+          git pull --rebase
+          git push

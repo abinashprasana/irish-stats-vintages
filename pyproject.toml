@@ -9,11 +9,13 @@ dependencies = [
     "dbt-core>=1.12.7",
     "dbt-duckdb>=1.11.1",
     "duckdb>=2.0.1",
+    "fastapi>=0.165.0",
     "httpx",
     "pandas>=3.1.1",
     "pandera[pandas]>=0.36.0",
     "pyarrow>=26.0.1",
     "pyyaml>=6.0.4",
+    "uvicorn>=0.55.0",
 ]
 
 [dependency-groups]

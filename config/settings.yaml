@@ -3,3 +3,9 @@
 max_age_days:
   monthly: 60
   quarterly: 130
+
+# The revision band is given only once this many periods qualify: first release seen by this
+# archive, and at least one later release since. Eight is a design choice, not a statistical rule.
+revisions:
+  min_periods: 8
+  quantiles: [0.1, 0.25, 0.5, 0.75, 0.9]

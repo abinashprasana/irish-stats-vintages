@@ -25,7 +25,7 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --frozen --no-dev
       - run: uv run --no-dev dbt parse --project-dir dbt --profiles-dir dbt
-      - run: uv run --no-dev dagster asset materialize -f orchestration/definitions.py --select "raw_cso*,raw_ecb*"
+      - run: uv run --no-dev dagster asset materialize -f orchestration/definitions.py --select "raw_cso,raw_ecb,capture/observations,capture/series,stg_cso,stg_ecb,vintages,mart_asof,mart_release_diff,mart_revisions,mart_series_catalogue,capture_health"
       - name: Fail if a source has not been heard from
         run: uv run --no-dev dbt source freshness --project-dir dbt --profiles-dir dbt
       # Commit even when something failed: what was fetched and the run record both matter.

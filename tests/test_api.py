@@ -1,0 +1,166 @@
+"""The API and the weekly feed against a small archive built end to end."""
+
+import pytest
+from fastapi.testclient import TestClient
+
+from tests.conftest import SERIES, capture_table, dbt
+from vintage import config
+from vintage.api.app import app
+from vintage.feed import weekly
+from vintage.ingest import ingest
+
+RETIRED = {
+    "id": "old",
+    "source": "cso",
+    "code": "T9",
+    "title": "Old table",
+    "frequency": "monthly",
+    "status": "retired",
+    "why": "No longer published.",
+}
+
+
+@pytest.fixture(scope="module")
+def archive(tmp_path_factory):
+    """Three captures of one series. Only February and March qualify for revision statistics.
+
+    January was already there at the first capture. April appears only in the newest release.
+    February is revised from 10 to 12 and March stays at 20.
+    """
+    data = tmp_path_factory.mktemp("api")
+    capture_table(data, "T1", 5, 4, {"202601": 1.0})
+    capture_table(data, "T1", 12, 12, {"202601": 1.0, "202602": 10.0, "202603": 20.0})
+    capture_table(
+        data, "T1", 19, 19, {"202601": 1.5, "202602": 12.0, "202603": 20.0, "202604": 30.0}
+    )
+    assert ingest(data, [SERIES[0], RETIRED])["errors"] == []
+    dbt(data, "build")
+    return data
+
+
+@pytest.fixture
+def client(archive, monkeypatch):
+    monkeypatch.setenv("VINTAGE_DATA", str(archive))
+    return TestClient(app)
+
+
+def require_periods(monkeypatch, count):
+    rule = {"revisions": {"min_periods": count, "quantiles": [0.1, 0.5, 0.9]}}
+    monkeypatch.setattr(config, "settings", lambda: rule)
+
+
+def test_health_and_catalogue(client):
+    assert client.get("/health").json()["status"] == "ok"
+    assert client.get("/health").headers["cache-control"] == "no-store"
+    response = client.get("/series")
+    assert response.headers["cache-control"] == "public, max-age=3600"
+    entries = {s["series_id"]: s for s in response.json()}
+    assert entries["alpha"]["data_status"] == "observed_since: 2026-01-05"
+    assert entries["old"]["status"] == "retired"
+    assert entries["old"]["data_status"] is None
+
+
+def values(response) -> dict:
+    return {o["period"]: o["value"] for o in response.json()["observations"]}
+
+
+def test_asof_includes_the_whole_day_and_nothing_later(client):
+    assert values(client.get("/series/alpha/asof?date=2026-01-12")) == {
+        "2026-01": 1.0,
+        "2026-02": 10.0,
+        "2026-03": 20.0,
+    }
+    assert values(client.get("/series/alpha/asof?date=2026-01-11")) == {"2026-01": 1.0}
+    before = client.get("/series/alpha/asof?date=2025-12-31").json()
+    assert before["observations"] == []
+    assert "nothing" in before["note"]
+
+
+def test_asof_warns_when_the_archive_was_not_watching_yet(client):
+    # The source stamped January on the 4th. The archive first captured it on the 5th.
+    early = client.get("/series/alpha/asof?date=2026-01-04").json()
+    assert early["observations"]
+    assert "before the first capture on 2026-01-05" in early["note"]
+    assert client.get("/series/alpha/asof?date=2026-01-05").json()["note"] is None
+
+
+def test_vintages_of_a_period(client):
+    found = client.get("/series/alpha/vintages?period=2026-02").json()["vintages"]
+    assert [v["value"] for v in found] == [10.0, 12.0]
+    assert found[0]["published_at"] == "2026-01-12T11:00:00Z"
+
+
+@pytest.mark.parametrize(
+    ("url", "status"),
+    [
+        ("/series/nope/asof?date=2026-01-01", 404),
+        ("/series/nope/revisions", 404),
+        ("/series/alpha/asof", 422),
+        ("/series/alpha/asof?date=yesterday", 422),
+        ("/series/alpha/vintages?period=2026-13", 422),
+        ("/series/alpha/vintages?period=1999-01", 404),
+        ("/feed/changes", 422),
+    ],
+)
+def test_bad_requests_say_what_is_wrong(client, url, status):
+    response = client.get(url)
+    assert response.status_code == status
+    assert response.json()["detail"]
+    assert response.headers["cache-control"] == "no-store"
+
+
+def test_no_band_without_enough_history(client, monkeypatch):
+    require_periods(monkeypatch, 3)
+    result = client.get("/series/alpha/revisions").json()
+    assert result["periods_counted"] == 2
+    assert result["band_status"] == "insufficient_history"
+    assert result["band"] is None
+
+
+def test_band_once_there_is_enough(client, monkeypatch):
+    require_periods(monkeypatch, 2)
+    result = client.get("/series/alpha/revisions").json()
+    assert result["band_status"] == "ok"
+    assert result["band"] == pytest.approx({"p10": 0.2, "p50": 1.0, "p90": 1.8})
+    assert result["summary"] == {
+        "revised_periods": 1,
+        "mean_revision": 1.0,
+        "mean_absolute_revision": 1.0,
+    }
+
+
+def test_changes_leave_out_the_first_capture(client):
+    result = client.get("/feed/changes?since=2026-01-01").json()
+    assert result["first_captured"] == ["alpha"]
+    assert [(c["period"], c["change_type"]) for c in result["changes"]] == [
+        ("2026-02", "new"),
+        ("2026-03", "new"),
+        ("2026-01", "revised"),
+        ("2026-02", "revised"),
+        ("2026-04", "new"),
+    ]
+    assert [s["series_id"] for s in result["retired_or_replaced"]] == ["old"]
+
+
+def test_weekly_feed_is_deterministic_and_plain(archive, monkeypatch, tmp_path):
+    monkeypatch.setenv("VINTAGE_DATA", str(archive))
+    # 19 January 2026 is the Monday of week 4.
+    target = weekly.write("2026-W04", tmp_path)
+    first = target.read_bytes(), target.with_suffix(".md").read_bytes()
+    weekly.write("2026-W04", tmp_path)
+    assert (target.read_bytes(), target.with_suffix(".md").read_bytes()) == first
+    text = first[1].decode()
+    assert "2026-02: revised from 10 to 12" in text
+    assert "old: retired. No longer published." in text
+    assert "2026-02: first value" not in text  # that was week 3
+
+
+def test_default_week_is_the_one_just_ended():
+    assert weekly.default_week(weekly.date(2026, 11, 30)) == "2026-W48"
+
+
+def test_missing_database_is_a_clear_503(monkeypatch, tmp_path):
+    monkeypatch.setenv("VINTAGE_DATA", str(tmp_path))
+    response = TestClient(app).get("/series")
+    assert response.status_code == 503
+    assert "not been built" in response.json()["detail"]

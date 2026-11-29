@@ -27,6 +27,7 @@ from dagster_dbt import DbtCliResource, DbtProject, dbt_assets
 
 from vintage import config
 from vintage.capture import capture
+from vintage.feed import weekly
 from vintage.ingest import ingest
 
 
@@ -86,12 +87,26 @@ def capture_health(raw_cso: dict, raw_ecb: dict) -> None:
         raise Failure(f"capture is unhealthy: {json.dumps(problems)}")
 
 
-daily = define_asset_job("daily_capture", selection=AssetSelection.all())
+@asset(deps=[AssetKey("mart_release_diff"), AssetKey("mart_series_catalogue")])
+def weekly_feed() -> MaterializeResult:
+    return MaterializeResult(metadata={"file": str(weekly.write())})
+
+
+feed_only = AssetSelection.assets(weekly_feed)
+daily = define_asset_job("daily_capture", selection=AssetSelection.all() - feed_only)
+# Rebuilds the database from the committed observations, then writes the feed. No capture.
+rebuild_and_feed = define_asset_job(
+    "weekly_feed",
+    selection=AssetSelection.all() - AssetSelection.assets(raw_cso, raw_ecb, capture_health),
+)
 
 defs = Definitions(
-    assets=[raw_cso, raw_ecb, observation_store, dbt_models, capture_health],
+    assets=[raw_cso, raw_ecb, observation_store, dbt_models, capture_health, weekly_feed],
     resources={"dbt": DbtCliResource(project_dir=DBT, profiles_dir=str(DBT.profiles_dir))},
-    jobs=[daily],
+    jobs=[daily, rebuild_and_feed],
     # CSO releases carry an 11:00 UTC stamp, so run after that.
-    schedules=[ScheduleDefinition(job=daily, cron_schedule="30 12 * * *")],
+    schedules=[
+        ScheduleDefinition(job=daily, cron_schedule="30 12 * * *"),
+        ScheduleDefinition(job=rebuild_and_feed, cron_schedule="0 6 * * 1"),
+    ],
 )

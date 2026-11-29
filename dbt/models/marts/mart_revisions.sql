@@ -15,6 +15,12 @@ first_capture as (
     group by series_id
 ),
 
+latest_release as (
+    select series_id, max(published_at) as published_at
+    from {{ ref('vintages') }}
+    group by series_id
+),
+
 per_period as (
     select
         series_id,
@@ -38,6 +44,9 @@ select
     p.history[-1] as latest_value,
     p.history[-1] - p.history[1] as absolute_change,
     (p.history[-1] - p.history[1]) / nullif(abs(p.history[1]), 0) as relative_change,
-    p.period > f.last_period as first_release_seen
+    p.period > f.last_period as first_release_seen,
+    -- A period that only appears in the newest release has had no chance to be revised.
+    p.first_published_at < r.published_at as had_later_release
 from per_period as p
 inner join first_capture as f using (series_id)
+inner join latest_release as r using (series_id)

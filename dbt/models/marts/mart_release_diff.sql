@@ -3,7 +3,8 @@ with compared as (
     select
         *,
         lag(value) over by_publication as previous_value,
-        row_number() over by_publication as position
+        row_number() over by_publication as position,
+        min(fetched_at) over (partition by series_id) as first_fetched_at
     from {{ ref('vintages') }}
     window by_publication as (partition by series_id, period order by published_at)
 )
@@ -19,5 +20,7 @@ select
         when position = 1 then 'new'
         when value is null then 'withdrawn'
         else 'revised'
-    end as change_type
+    end as change_type,
+    -- The first capture of a series is where its record starts, not a change.
+    fetched_at = first_fetched_at as is_first_capture
 from compared
