@@ -95,6 +95,28 @@ uv run ruff check .
 
 The weekly summary is written to [feed/](feed/) as JSON and Markdown.
 
+`GET /series/{id}/history` returns every value held for a series, for the website's date
+scrubber. As-of answers always come from `asof`.
+
+## Website
+
+[web/](web/) is a static site (Svelte, GSAP, D3) that reads the API in the visitor's browser. It
+shows the series as they were known on a chosen date, explains the two time axes with a labelled
+example, and shows revision progress and the weekly changes. It is built for GitHub Pages by
+[pages.yml](.github/workflows/pages.yml). **Not deployed yet.**
+
+To run it locally, start the API on port 8770, then:
+
+```
+cd web
+npm install
+echo VITE_API_URL=http://127.0.0.1:8770 > .env.local
+npm run dev
+```
+
+The API only answers browsers from the addresses in `CORS_ORIGINS`, which defaults to
+`http://localhost:5173`. Add `?motion=reduced` to the page address to see it without animation.
+
 ## Series
 
 Eight series are captured: consumer prices, residential property prices, unemployment, GDP,

@@ -12,3 +12,9 @@ dbt/target/
 dbt/logs/
 dbt/.user.yml
 logs/
+
+# Local tooling and front-end build output
+.claude/
+web/node_modules/
+web/dist/
+web/.env.local
