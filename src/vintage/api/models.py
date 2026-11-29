@@ -10,6 +10,11 @@ class Health(BaseModel):
     status: Literal["ok"]
     series: int
     latest_check: datetime | None = Field(description="When a source was last successfully asked")
+    first_capture: datetime | None = Field(description="When the archive's record begins")
+    observations: int = Field(description="Values held, counting each version once")
+    changes_since_first_capture: int = Field(
+        description="Revisions and withdrawals seen after each series' first capture"
+    )
 
 
 class Series(BaseModel):
@@ -55,6 +60,13 @@ class Vintages(BaseModel):
     unit: str | None
     data_status: str | None
     vintages: list[Observation]
+
+
+class History(BaseModel):
+    series_id: str
+    unit: str | None
+    data_status: str | None
+    vintages: list[Observation] = Field(description="Every value held, by period, oldest first")
 
 
 class RevisionSummary(BaseModel):

@@ -1,10 +1,12 @@
 """Read only API over the DuckDB file that dbt builds. No authentication, no writes."""
 
+import os
 from datetime import date, datetime, time
 from typing import Annotated
 
 import duckdb
 from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from vintage import config, db
@@ -21,6 +23,13 @@ app = FastAPI(
 )
 
 PERIOD = r"^\d{4}-(0[1-9]|1[0-2]|Q[1-4])$"
+
+# The website calls this API from another origin. Only the listed sites may read the answers.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=os.environ.get("CORS_ORIGINS", "http://localhost:5173").split(","),
+    allow_methods=["GET"],
+)
 
 
 @app.middleware("http")
@@ -49,7 +58,12 @@ def find(series_id: str) -> dict:
 @app.get("/health", response_model=models.Health)
 def health():
     [row] = db.query(
-        "select count(*) as series, max(last_seen) as latest_check from mart_series_catalogue"
+        "select (select count(*) from mart_series_catalogue) as series, "
+        "(select max(last_seen) from mart_series_catalogue) as latest_check, "
+        "(select min(first_seen) from mart_series_catalogue) as first_capture, "
+        "(select count(*) from vintages) as observations, "
+        "(select count(*) from mart_release_diff where not is_first_capture "
+        "and change_type <> 'new') as changes_since_first_capture"
     )
     return {"status": "ok"} | row
 
@@ -95,6 +109,18 @@ def vintages(series_id: str, period: Annotated[str, Query(pattern=PERIOD)]):
     if not rows:
         raise HTTPException(404, f"No values are held for {series_id!r} in period {period}.")
     return entry | {"period": period, "vintages": rows}
+
+
+@app.get("/series/{series_id}/history", response_model=models.History)
+def history(series_id: str):
+    """Every value held for a series. For dates and old prints, not for as-of answers."""
+    entry = find(series_id)
+    rows = db.query(
+        "select period, value, published_at, fetched_at, vintage_origin from vintages "
+        "where series_id = ? order by period, published_at",
+        [series_id],
+    )
+    return entry | {"vintages": rows}
 
 
 @app.get("/series/{series_id}/revisions", response_model=models.Revisions)

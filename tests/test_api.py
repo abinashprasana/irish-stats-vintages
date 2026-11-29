@@ -49,6 +49,33 @@ def require_periods(monkeypatch, count):
     monkeypatch.setattr(config, "settings", lambda: rule)
 
 
+def test_health_counts(client):
+    health = client.get("/health").json()
+    assert health["observations"] == 6  # January twice, February twice, March, April
+    assert health["changes_since_first_capture"] == 2
+    assert health["first_capture"] == "2026-01-05T12:30:00Z"
+
+
+def test_history_lists_every_vintage_in_order(client):
+    rows = client.get("/series/alpha/history").json()["vintages"]
+    assert [(r["period"], r["value"]) for r in rows] == [
+        ("2026-01", 1.0),
+        ("2026-01", 1.5),
+        ("2026-02", 10.0),
+        ("2026-02", 12.0),
+        ("2026-03", 20.0),
+        ("2026-04", 30.0),
+    ]
+    assert client.get("/series/nope/history").status_code == 404
+
+
+def test_only_the_listed_site_may_read_answers(client):
+    allowed = client.get("/series", headers={"Origin": "http://localhost:5173"})
+    assert allowed.headers["access-control-allow-origin"] == "http://localhost:5173"
+    other = client.get("/series", headers={"Origin": "https://example.org"})
+    assert "access-control-allow-origin" not in other.headers
+
+
 def test_health_and_catalogue(client):
     assert client.get("/health").json()["status"] == "ok"
     assert client.get("/health").headers["cache-control"] == "no-store"

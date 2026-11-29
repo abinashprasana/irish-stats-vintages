@@ -10,3 +10,10 @@ services:
     healthCheckPath: /health
     # Each commit rebuilds the image, so the daily data commit refreshes the API.
     autoDeployTrigger: commit
+    # Changes to the website or docs alone do not need a new API image.
+    buildFilter:
+      ignoredPaths: ["web/**", "docs/**"]
+    envVars:
+      # The website on GitHub Pages is the only other site allowed to read the API.
+      - key: CORS_ORIGINS
+        value: https://abinashprasana.github.io
