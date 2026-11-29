@@ -4,8 +4,6 @@ version = "0.1.0"
 description = "Archive of Irish economic statistics that keeps every published version of each figure"
 requires-python = ">=3.12,<3.13"
 dependencies = [
-    "dagster>=1.13.31",
-    "dagster-dbt>=0.29.31",
     "dbt-core>=1.12.7",
     "dbt-duckdb>=1.11.1",
     "duckdb>=2.0.1",
@@ -19,6 +17,7 @@ dependencies = [
 ]
 
 [dependency-groups]
+pipeline = ["dagster>=1.13.31", "dagster-dbt>=0.29.31"]
 dev = [
     "hypothesis>=6.170.24",
     "pytest",
@@ -35,3 +34,6 @@ line-length = 100
 [build-system]
 requires = ["uv_build>=0.12,<0.13"]
 build-backend = "uv_build"
+
+[tool.uv]
+default-groups = ["dev", "pipeline"]

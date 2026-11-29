@@ -1,0 +1,12 @@
+# Free web service. Not deployed yet, so this file is unverified against a real deploy.
+# It sleeps after 15 minutes without traffic and takes about a minute to wake.
+# No Render Postgres and no Render cron: GitHub Actions does the scheduled work.
+services:
+  - type: web
+    name: vintage-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /health
+    # Each commit rebuilds the image, so the daily data commit refreshes the API.
+    autoDeployTrigger: commit

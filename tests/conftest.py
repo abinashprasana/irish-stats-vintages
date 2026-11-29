@@ -66,20 +66,24 @@ def dbt(data: Path, *command: str) -> None:
     assert done.returncode == 0, done.stdout[-4000:] + done.stderr[-2000:]
 
 
-@pytest.fixture(scope="session")
-def built(tmp_path_factory) -> Path:
-    """A small archive built end to end: raw responses, ingest, then `dbt build`.
+def make_archive(data: Path) -> None:
+    """A small fixture archive: raw responses put through the real ingest.
 
     alpha: January goes 1.0, 2.0, back to 1.0. February is withdrawn. March arrives late.
     beta: one capture, one silent correction with an unchanged `updated` time.
     """
-    data = tmp_path_factory.mktemp("archive")
     capture_table(data, "T1", 2, 2, {"202601": 1.0, "202602": 5.0})
     capture_table(data, "T1", 3, 3, {"202601": 2.0, "202602": None})
     capture_table(data, "T1", 4, 4, {"202601": 1.0, "202602": None, "202603": 7.0})
     capture_table(data, "T2", 2, 2, {"202601": 100.0})
     capture_table(data, "T2", 5, 2, {"202601": 101.0})
-    run = ingest(data, SERIES)
-    assert run["errors"] == []
+    assert ingest(data, SERIES)["errors"] == []
+
+
+@pytest.fixture(scope="session")
+def built(tmp_path_factory) -> Path:
+    """The fixture archive after `dbt build`."""
+    data = tmp_path_factory.mktemp("archive")
+    make_archive(data)
     dbt(data, "build")
     return data

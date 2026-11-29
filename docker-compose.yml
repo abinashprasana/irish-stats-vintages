@@ -1,0 +1,6 @@
+services:
+  api:
+    build: .
+    ports:
+      # Set VINTAGE_PORT if 8000 is already in use.
+      - "${VINTAGE_PORT:-8000}:8000"

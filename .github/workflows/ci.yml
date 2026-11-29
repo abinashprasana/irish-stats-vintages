@@ -1,0 +1,29 @@
+# Not yet run on GitHub, so this workflow is unverified.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths-ignore: ["data/**", "feed/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest
+      - name: dbt build on the fixture archive
+        env:
+          VINTAGE_DATA: ${{ runner.temp }}/fixture
+        run: |
+          uv run python -c "import os, pathlib; from tests.conftest import make_archive; make_archive(pathlib.Path(os.environ['VINTAGE_DATA']))"
+          uv run dbt build --project-dir dbt --profiles-dir dbt

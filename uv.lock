@@ -1682,8 +1682,6 @@ name = "vintage"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
-    { name = "dagster" },
-    { name = "dagster-dbt" },
     { name = "dbt-core" },
     { name = "dbt-duckdb" },
     { name = "duckdb" },
@@ -1702,11 +1700,13 @@ dev = [
     { name = "pytest" },
     { name = "ruff" },
 ]
+pipeline = [
+    { name = "dagster" },
+    { name = "dagster-dbt" },
+]
 
 [package.metadata]
 requires-dist = [
-    { name = "dagster", specifier = ">=1.13.31" },
-    { name = "dagster-dbt", specifier = ">=0.29.31" },
     { name = "dbt-core", specifier = ">=1.12.7" },
     { name = "dbt-duckdb", specifier = ">=1.11.1" },
     { name = "duckdb", specifier = ">=2.0.1" },
@@ -1724,6 +1724,10 @@ dev = [
     { name = "hypothesis", specifier = ">=6.170.24" },
     { name = "pytest" },
     { name = "ruff" },
+]
+pipeline = [
+    { name = "dagster", specifier = ">=1.13.31" },
+    { name = "dagster-dbt", specifier = ">=0.29.31" },
 ]
 
 [[package]]

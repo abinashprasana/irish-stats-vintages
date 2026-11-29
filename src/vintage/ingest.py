@@ -91,3 +91,8 @@ def export_series(data: Path, series: list[dict]) -> None:
     )
     data.mkdir(parents=True, exist_ok=True)
     pq.write_table(pa.Table.from_pylist(records, schema=schema), data / "series.parquet")
+
+
+if __name__ == "__main__":
+    # Used when building the database by hand or into the container image.
+    print(json.dumps(ingest()))
