@@ -32,8 +32,8 @@ jobs:
       - name: Commit new data
         if: always()
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.name "abinashprasana"
+          git config user.email "211024309+abinashprasana@users.noreply.github.com"
           git add data
           git diff --cached --quiet && exit 0
           git commit -m "data: capture $(date -u +%F)"

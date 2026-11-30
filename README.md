@@ -40,7 +40,7 @@ series. The full results are in [docs/GATE_RESULTS.md](docs/GATE_RESULTS.md).
 | CSO and ECB endpoints answer from a local machine | Verified 29 November 2026 |
 | Tests, property tests and `dbt build` pass | Verified locally |
 | API and weekly feed on real captured data | Verified locally |
-| GitHub Actions workflows | **Unverified.** They have not run yet |
+| GitHub Actions workflows | CI passed on GitHub on 30 November 2026. The weekly feed ran on its schedule the same day. Daily capture, the gate check and the Pages deploy have not run yet |
 | Daily capture running on a schedule | **Not happening yet.** Captures so far were run by hand |
 | Deployment on Render | **Not done.** `render.yaml` is untested |
 | Irish figures with two different published values | Yes: in the OECD history, and in Internet Archive copies of CSO tables |

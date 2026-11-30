@@ -1,4 +1,3 @@
-# Not yet run on GitHub, so this workflow is unverified.
 name: weekly_feed
 
 on:
@@ -30,8 +29,8 @@ jobs:
           --select "capture/observations,capture/series,stg_cso,stg_ecb,stg_oecd,vintages,mart_asof,mart_release_diff,mart_revisions,mart_series_catalogue,weekly_feed"
       - name: Commit the feed
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.name "abinashprasana"
+          git config user.email "211024309+abinashprasana@users.noreply.github.com"
           git add feed data/runs.jsonl
           git diff --cached --quiet && exit 0
           git commit -m "feed: weekly changes $(date -u +%F)"
