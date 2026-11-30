@@ -1,4 +1,4 @@
-# Builds the website and publishes it on GitHub Pages. Skipped until the API_URL variable is set, so the deploy itself is unverified.
+# Builds the website and publishes it on GitHub Pages. Skipped while the API_URL variable is unset.
 # Needs: Pages source set to "GitHub Actions", and the API_URL variable set to the Render address.
 name: pages
 

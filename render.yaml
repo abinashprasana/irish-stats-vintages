@@ -1,4 +1,4 @@
-# Free web service. Not deployed yet, so this file is unverified against a real deploy.
+# Free web service, deployed from this file on 30 November 2026.
 # It sleeps after 15 minutes without traffic and takes about a minute to wake.
 # No Render Postgres and no Render cron: GitHub Actions does the scheduled work.
 services:

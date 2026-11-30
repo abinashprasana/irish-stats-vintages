@@ -9,6 +9,10 @@ Official statistics get revised, and the latest download no longer shows what wa
 Vintage keeps each version of selected Irish figures as it captures them, so you can ask what was
 known about a series on a given date.
 
+**Live:** the website at <https://abinashprasana.github.io/irish-stats-vintages/> and the API at
+<https://vintage-api-fv9r.onrender.com/docs>. The API sleeps when idle, so the first visit can
+take about a minute.
+
 "Vintage" is a working title. The project captures, stores, models and serves the figures, and a
 static website reads the API.
 
@@ -40,9 +44,9 @@ series. The full results are in [docs/GATE_RESULTS.md](docs/GATE_RESULTS.md).
 | CSO and ECB endpoints answer from a local machine | Verified 29 November 2026 |
 | Tests, property tests and `dbt build` pass | Verified locally |
 | API and weekly feed on real captured data | Verified locally |
-| GitHub Actions workflows | CI passed on GitHub on 30 November 2026. The weekly feed ran on its schedule the same day. Daily capture, the gate check and the Pages deploy have not run yet |
+| GitHub Actions workflows | CI passed on GitHub on 30 November 2026. The weekly feed ran on its schedule the same day. The Pages deploy ran the same day. Daily capture and the gate check have not run yet |
 | Daily capture running on a schedule | **Not happening yet.** Captures so far were run by hand |
-| Deployment on Render | **Not done.** `render.yaml` is untested |
+| Deployment on Render | Live at <https://vintage-api-fv9r.onrender.com> since 30 November 2026, free plan |
 | Irish figures with two different published values | Yes: in the OECD history, and in Internet Archive copies of CSO tables |
 | Revision statistics | Checked against an independent recalculation from the raw files for the OECD series, exports and HICP, 30 November 2026 |
 | Revision bands | Given for 5 series: three OECD series, goods exports, Irish HICP. Retail sales has 5 of 8 periods, property prices 2. None for CPI or CSO unemployment yet |
@@ -124,7 +128,8 @@ scrubber. As-of answers always come from `asof`.
 [web/](web/) is a static site (Svelte, GSAP, D3) that reads the API in the visitor's browser. It
 shows the series as they were known on a chosen date, explains the two time axes with a labelled
 example, and shows revision progress and the weekly changes. It is built for GitHub Pages by
-[pages.yml](.github/workflows/pages.yml). **Not deployed yet.**
+[pages.yml](.github/workflows/pages.yml) and live at
+<https://abinashprasana.github.io/irish-stats-vintages/>.
 
 To run it locally, start the API on port 8770, then:
 
