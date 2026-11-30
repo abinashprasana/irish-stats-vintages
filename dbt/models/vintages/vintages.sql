@@ -5,6 +5,8 @@ with observed as (
     select * from {{ ref('stg_cso') }}
     union all
     select * from {{ ref('stg_ecb') }}
+    union all
+    select * from {{ ref('stg_oecd') }}
 ),
 
 compared as (

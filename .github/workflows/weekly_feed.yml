@@ -27,7 +27,7 @@ jobs:
       # No capture here: the database is rebuilt from what the daily runs committed.
       - run: >
           uv run --no-dev dagster asset materialize -f orchestration/definitions.py
-          --select "capture/observations,capture/series,stg_cso,stg_ecb,vintages,mart_asof,mart_release_diff,mart_revisions,mart_series_catalogue,weekly_feed"
+          --select "capture/observations,capture/series,stg_cso,stg_ecb,stg_oecd,vintages,mart_asof,mart_release_diff,mart_revisions,mart_series_catalogue,weekly_feed"
       - name: Commit the feed
         run: |
           git config user.name "github-actions[bot]"

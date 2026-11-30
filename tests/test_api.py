@@ -53,6 +53,7 @@ def test_health_counts(client):
     health = client.get("/health").json()
     assert health["observations"] == 6  # January twice, February twice, March, April
     assert health["changes_since_first_capture"] == 2
+    assert health["revised_periods"] == 2  # January and February
     assert health["first_capture"] == "2026-01-05T12:30:00Z"
 
 

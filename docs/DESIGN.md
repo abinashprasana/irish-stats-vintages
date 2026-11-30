@@ -10,8 +10,8 @@ Every observation has:
 
 It also records `fetched_at` (when we saw it), `payload_hash` (which raw response it came from) and
 `vintage_origin`. The origin is `source_history` if a source supplied past versions and `observed`
-if we saw the value ourselves. No source has supplied past versions, so every row today is
-`observed`.
+if we saw the value ourselves. The OECD series are `source_history`. The CSO and ECB series are
+`observed`, as neither source serves past versions.
 
 All stored times are UTC without a zone.
 
@@ -36,6 +36,18 @@ property test found this case before the rule existed.
 
 One gap remains. Captures that find a response unchanged are not ingested, so a source that later
 backdates a change to before such a check is taken at its word.
+
+## A source's own history
+
+The OECD returns every past edition in each response. Each edition is dated at the end of its
+month, because the day is not given, and capped at the fetch time like any other value. A version
+is stored only if its value differs from the last one stored for that period at an earlier time,
+so fetching the same history again adds nothing, and a new edition adds only what it changed.
+A period missing from a later edition is not read as withdrawn.
+
+GDP and retail volume are compared as growth on the previous period, computed inside each edition
+and rounded to two and one decimals. A rebase multiplies a whole edition by one number, which
+growth cancels. Rounding can still move a growth figure by one step in the last decimal.
 
 For the ECB, each row carries `VALID_FROM`. A `Delete` row carries only `VALID_TO` and no value. It
 is read as a withdrawal at that time. That reading is unverified.
@@ -80,7 +92,9 @@ A revision is the latest value minus the first value, in the series' own unit.
 A period counts only if both are true:
 
 * **The archive saw its first release.** Everything in a series' first capture had already been
-  published, and perhaps revised, before we looked. Only later periods count.
+  published, and perhaps revised, before we looked. Only later periods count. For a source's own
+  history the record starts at its oldest edition that holds a value, and periods first published
+  after that edition count.
 * **There has been a later release since.** A period that only just appeared has had no chance to be
   revised, and counting it would pull every revision towards zero.
 

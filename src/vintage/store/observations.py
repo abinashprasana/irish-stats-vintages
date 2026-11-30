@@ -64,6 +64,24 @@ def new_rows(
     return rows
 
 
+def history_rows(latest: Latest, parsed: list[Row], fetched_at: datetime) -> list[Row]:
+    """The rows to append from a source's own history, which repeats every older edition.
+
+    A version is new if its value differs from the last one stored for its period at an
+    earlier time. An edition dated after our fetch is capped at the fetch time.
+    """
+    rows = []
+    for period, value, published_at in parsed:
+        published_at = min(published_at, fetched_at)
+        previous = latest.get(period)
+        if previous and published_at <= previous[1]:
+            continue  # already stored, from an earlier capture of the same history
+        if previous is None or value != previous[0]:
+            rows.append((period, value, published_at))
+            latest[period] = (value, published_at)
+    return rows
+
+
 def path_for(data: Path, series_id: str, fetched_at: datetime) -> Path:
     return data / "observations" / series_id / f"{fetched_at:%Y%m%dT%H%M%S%f}.parquet"
 
@@ -95,6 +113,7 @@ def append(
     fetched_at: datetime,
     payload_hash: str,
     rows: list[Row],
+    origin: str = "observed",
 ) -> None:
     target = path_for(data, series_id, fetched_at)
     if target.exists():
@@ -109,8 +128,8 @@ def append(
             "published_at": published_at,
             "fetched_at": fetched_at,
             "payload_hash": payload_hash,
-            # No source has supplied past values, so every row is something we saw.
-            "vintage_origin": "observed",
+            # "observed": we saw it ourselves. "source_history": the source's own past editions.
+            "vintage_origin": origin,
         }
         for period, value, published_at in rows
     ]

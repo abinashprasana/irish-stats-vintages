@@ -12,9 +12,10 @@ import pyarrow.parquet as pq
 from vintage import SchemaError, config, utc_naive
 from vintage.capture import read_state
 from vintage.parse.jsonstat import parse_table
+from vintage.parse.oecd import parse_editions
 from vintage.parse.sdmx_csv import parse_series
 from vintage.store import observations
-from vintage.store.schema import PARSED
+from vintage.store.schema import HISTORY, PARSED
 
 
 def manifest(data: Path, source: str, code: str) -> list[dict]:
@@ -33,6 +34,19 @@ def ingest_series(data: Path, entry: dict) -> int:
         if observations.path_for(data, entry["id"], fetched_at).exists():
             continue
         body = gzip.decompress((data / payload["path"]).read_bytes())
+        if entry["source"] == "oecd":
+            parsed = parse_editions(body, entry["transform"], entry.get("decimals"))
+            HISTORY.validate(parsed)
+            rows = observations.history_rows(
+                observations.latest(data, entry["id"]),
+                [(p, v, s.to_pydatetime()) for p, v, s in parsed.itertuples(index=False)],
+                fetched_at,
+            )
+            observations.append(
+                data, entry["id"], "oecd", fetched_at, payload["sha256"], rows, "source_history"
+            )
+            added += len(rows)
+            continue
         if entry["source"] == "cso":
             parsed = parse_table(body, entry["dimensions"], entry["unit"])
         else:

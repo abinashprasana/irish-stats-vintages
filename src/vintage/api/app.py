@@ -62,6 +62,7 @@ def health():
         "(select max(last_seen) from mart_series_catalogue) as latest_check, "
         "(select min(first_seen) from mart_series_catalogue) as first_capture, "
         "(select count(*) from vintages) as observations, "
+        "(select count(*) from mart_revisions where vintage_count > 1) as revised_periods, "
         "(select count(*) from mart_release_diff where not is_first_capture "
         "and change_type <> 'new') as changes_since_first_capture"
     )
@@ -86,7 +87,7 @@ def as_of(series_id: str, date: date):
     note = None
     if not rows:
         note = "The archive holds nothing published on or before this date."
-    elif date < entry["first_seen"].date():
+    elif entry["data_status"] != "source_history" and date < entry["first_seen"].date():
         # We did not see these values on that date. Only the source's timestamp says so.
         note = (
             f"This date is before the first capture on {entry['first_seen']:%Y-%m-%d}. "

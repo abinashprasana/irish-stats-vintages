@@ -35,8 +35,8 @@
     <h1>What did Ireland know, and&nbsp;when?</h1>
     <p class="lede">
       Official figures get revised, and the latest download hides what was published before.
-      Vintage captures CSO and ECB statistics each day and keeps every version, so you can see
-      the numbers as they stood on any date.
+      Vintage keeps every version of Irish statistics, from the OECD's monthly editions and its
+      own daily captures of the CSO and ECB, so you can see the numbers as they stood.
     </p>
     <div class="actions">
       <a class="button" href="#time-machine">Open the archive</a>
@@ -48,19 +48,19 @@
         <div><dt>series captured</dt><dd class="num" use:count={series.length}></dd></div>
         <div><dt>values held</dt><dd class="num" use:count={health.observations}></dd></div>
         <div>
-          <dt>days since the first capture on {dayLabel(health.first_capture)}</dt>
-          <dd class="num" use:count={days}></dd>
+          <dt>daily captures since {dayLabel(health.first_capture)}</dt>
+          <dd class="num" use:count={days + 1}></dd>
         </div>
         <div>
-          <dt>revisions seen so far</dt>
-          <dd class="num" use:count={health.changes_since_first_capture}></dd>
+          <dt>periods revised at least once</dt>
+          <dd class="num" use:count={health.revised_periods}></dd>
         </div>
       </dl>
     {/if}
   </div>
 
   <ul class="contact-sheet" aria-label="The series in the archive, last ten years">
-    {#each series as s, i (s.series_id)}
+    {#each series.slice(0, 8) as s, i (s.series_id)}
       {@const points = prints[s.series_id]}
       {@const last = latest(points)}
       <li class="frame">

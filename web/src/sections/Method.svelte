@@ -15,7 +15,8 @@
       <h3>Capture</h3>
       <p>
         Each day a scheduled job asks the CSO which tables changed and fetches those, and fetches
-        the ECB series. Every response is stored with its SHA-256 hash and never overwritten.
+        the ECB series and the OECD's edition history. Every response is stored with its SHA-256
+        hash and never overwritten.
       </p>
     </div>
     <div class="block reveal">
@@ -29,17 +30,20 @@
     <div class="block reveal">
       <h3>Limits</h3>
       <p>
-        History starts at the first capture on 29 November 2026. Nothing older is held. A value
-        changed and changed back between two captures is never seen. The ECB supplied no past
-        versions, so every value here is one this archive saw itself.
+        CSO and ECB history starts at the first capture on 29 November 2026, as neither serves
+        past versions. OECD history goes back to 2015 but gives only the month of each edition,
+        so its values are dated at the month's end. OECD figures can differ from the CSO's own.
+        Growth series are computed by this archive inside each edition, so that rebases do not
+        count as revisions.
       </p>
     </div>
     <div class="block reveal">
       <h3>Sources</h3>
       <p>
         Central Statistics Office, Ireland, licensed CC BY 4.0. Source: ECB statistics. The Irish
-        harmonised inflation series is compiled by Eurostat (source: Eurostat). Values are not
-        altered. Neither source endorses this project.
+        harmonised inflation series is compiled by Eurostat (source: Eurostat). OECD (2026), Main
+        Economic Indicators: original release data and revisions database. Published values are
+        not altered. No source endorses this project.
       </p>
     </div>
   </div>

@@ -8,14 +8,21 @@ known about a series on a given date.
 
 ## What history exists
 
-**The archive of Irish versions starts on the first capture of each series, 29 November 2026.**
-It cannot show what a figure was before then.
+There are two kinds of history here, and every value says which it is (`vintage_origin`).
 
-The plan was to also load past versions from the European Central Bank (ECB). A check on
+* **Source history, back to 2015.** The OECD's Main Economic Indicators revisions database keeps
+  every monthly edition since 1999. Three Irish series come from it: the unemployment rate, GDP
+  growth and retail volume growth. These figures are the OECD's republication, not the CSO's own
+  releases, and can differ from them. The OECD gives the month of each edition but not the day,
+  so a value is dated at the end of its edition's month.
+* **Observed history, from 29 November 2026.** The CSO and ECB serve only their latest figures.
+  For their eight series this archive's record starts at its first capture, and a revision can
+  only be seen once the source publishes one after that.
+
+The plan was also to load past versions from the European Central Bank (ECB). A check on
 29 November 2026 asked for history on 54 Irish series and two euro area series, and no request
-returned an older value. The reason is unverified. The ECB Real-Time Database was also checked, and
-it holds no Irish series. The project was therefore narrowed to capturing
-forward from now. The full results are in [docs/GATE_RESULTS.md](docs/GATE_RESULTS.md).
+returned an older value. The reason is unverified. The ECB Real-Time Database holds no Irish
+series. The full results are in [docs/GATE_RESULTS.md](docs/GATE_RESULTS.md).
 
 ## What is verified and what is not
 
@@ -27,8 +34,10 @@ forward from now. The full results are in [docs/GATE_RESULTS.md](docs/GATE_RESUL
 | GitHub Actions workflows | **Unverified.** They have not run yet |
 | Daily capture running on a schedule | **Not happening yet.** Captures so far were run by hand |
 | Deployment on Render | **Not done.** `render.yaml` is untested |
-| An Irish figure observed with two different values | **Not yet seen** |
+| Irish figures with two different published values | Yes, in the OECD history: 322 periods across three series. None yet in this archive's own captures |
+| Revision statistics | Checked against an independent recalculation from the raw OECD files, 30 November 2026 |
 | CSO and ECB rate limits | Unverified. None is stated where we looked |
+| OECD rate limit | 60 downloads an hour, stated by the OECD. The daily run makes three |
 
 ## How it works
 
@@ -36,6 +45,7 @@ forward from now. The full results are in [docs/GATE_RESULTS.md](docs/GATE_RESUL
 flowchart LR
     CSO[CSO PxStat] --> capture
     ECB[ECB Data Portal] --> capture
+    OECD[OECD revisions database] --> capture
     capture --> raw[(Raw responses, gzip and SHA-256)]
     raw --> ingest[Parse and validate]
     ingest --> obs[(Append only Parquet observations)]
@@ -72,7 +82,7 @@ or email that the sources can use to reach you.
 
 ```
 uv run dbt parse --project-dir dbt --profiles-dir dbt
-uv run dagster asset materialize -f orchestration/definitions.py --select "raw_cso,raw_ecb,capture/observations,capture/series,stg_cso,stg_ecb,vintages,mart_asof,mart_release_diff,mart_revisions,mart_series_catalogue,capture_health"
+uv run dagster asset materialize -f orchestration/definitions.py --select "raw_cso,raw_ecb,raw_oecd,capture/observations,capture/series,stg_cso,stg_ecb,stg_oecd,vintages,mart_asof,mart_release_diff,mart_revisions,mart_series_catalogue,capture_health"
 ```
 
 Tests and lint:
@@ -119,9 +129,18 @@ The API only answers browsers from the addresses in `CORS_ORIGINS`, which defaul
 
 ## Series
 
-Eight series are captured: consumer prices, residential property prices, unemployment, GDP,
-modified domestic demand, goods exports, retail sales volume and Irish harmonised inflation. The
-choices and the reasons are in [config/series.yaml](config/series.yaml). The old Consumer Price
+Eight series are captured forward from the CSO and ECB: consumer prices, residential property
+prices, unemployment, GDP, modified domestic demand, goods exports, retail sales volume and Irish
+harmonised inflation. Three more come with their own history from the OECD: the unemployment rate,
+GDP growth on the previous quarter, and retail volume growth on the previous month. That makes 11,
+three more than the 5 to 8 first planned, because those three are where the revisions are.
+
+The OECD's GDP and retail figures are levels that get rebased or re-referenced, which moves every
+period at once and would look like a mass revision. So those two are compared as growth on the
+previous period, computed by this archive inside each edition, which cancels the rebase. This is
+the usual way revisions are studied (see Croushore and Stark).
+
+The choices and the reasons are in [config/series.yaml](config/series.yaml). The old Consumer Price
 Index table `CPM01` is excluded, and the discontinued ECB `ICP` series is marked replaced.
 
 ## Data sources and licences
@@ -132,21 +151,29 @@ Index table `CPM01` is excluded, and the discontinued ECB `ICP` series is marked
   unverified beyond that statement.
 * **European Central Bank.** Source: ECB statistics. The Irish harmonised inflation series is
   compiled by Eurostat and fetched from the ECB Data Portal. Source: Eurostat.
+* **OECD.** OECD (2026), Main Economic Indicators: original release data and revisions database,
+  <https://data-explorer.oecd.org> (accessed on 30 November 2026). The OECD terms allow reuse
+  for any purpose with this citation. Whether any series carries third-party restrictions is
+  unverified.
 
-Values are not altered. This project changes their layout: it selects series, writes periods in one
-format and records when each value was seen. Neither the CSO, the ECB nor Eurostat endorses it.
+Published values are not altered. This project changes their layout: it selects series, writes
+periods in one format and records when each value was seen. The two OECD growth series are
+calculated by this archive from published levels. No source endorses this project.
 Details are in [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md).
 
 No licence has been chosen for the code yet.
 
 ## Limits
 
-* History starts at the first capture. Nothing earlier is held.
-* A date before the first capture can still return values, placed there by the source's own
-  timestamp. The response says so.
-* The revision band returns `insufficient_history` until 8 periods qualify. For monthly series that
-  is at least nine months of captures, and longer for quarterly series. The number 8 is a design
-  choice, not a statistical rule.
+* For the CSO and ECB series, history starts at the first capture. Nothing earlier is held.
+* A date before the first capture can still return CSO or ECB values, placed there by the source's
+  own timestamp. The response says so.
+* For those series the revision band returns `insufficient_history` until 8 periods qualify: at
+  least nine months of captures for monthly series, longer for quarterly. The number 8 is a
+  design choice, not a statistical rule.
+* OECD values are dated at the end of their edition's month, so they may look known later than
+  they were, never earlier.
+* Revisions are pooled across periods of different ages, so older periods have had longer to move.
 * A source that changes its unit or index base stops that series until the configuration is updated.
   A rebase that keeps the same unit label would look like a mass revision.
 * A value changed and changed back between two captures is never seen.

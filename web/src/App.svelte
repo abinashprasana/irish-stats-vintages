@@ -13,7 +13,12 @@
   get("/series").then((all) => (catalogue = all));
   get("/health").then((h) => (health = h));
 
-  const active = $derived(catalogue.filter((s) => s.status === "active"));
+  // Series whose source supplies its own past versions come first: they have revisions to show.
+  const active = $derived(
+    catalogue
+      .filter((s) => s.status === "active")
+      .sort((a, b) => (b.data_status === "source_history") - (a.data_status === "source_history")),
+  );
   const days = $derived(
     health?.first_capture
       ? Math.floor((Date.now() - Date.parse(health.first_capture)) / 86_400_000)
@@ -55,7 +60,8 @@
 
 <footer>
   <p>
-    Vintage is an open archive. Data: CSO (CC BY 4.0), ECB statistics, Eurostat. Built by
+    Vintage is an open archive. Data: CSO (CC BY 4.0), ECB statistics, Eurostat, and OECD Main
+    Economic Indicators revisions database. Built by
     <a href="https://github.com/abinashprasana">abinashprasana</a>.
   </p>
 </footer>

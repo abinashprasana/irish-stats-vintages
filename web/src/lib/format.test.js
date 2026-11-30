@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { isoDay, periodDate, periodLabel, shortTitle, value } from "./format.js";
+import { change, isoDay, periodDate, periodLabel, shortTitle, value } from "./format.js";
 
 describe("periods", () => {
   test("months and quarters start on their first day, in UTC", () => {
@@ -16,6 +16,13 @@ test("a withdrawn value says so instead of showing zero", () => {
   expect(value(null, "%")).toBe("withdrawn");
   expect(value(4.8, "%")).toBe("4.8%");
   expect(value(149714, "Euro Million")).toBe("149,714");
+});
+
+test("revisions to percent series are in percentage points", () => {
+  expect(change(0.55, "% change on previous quarter")).toBe("+0.55 pp");
+  expect(change(-3.623, "%")).toBe("−3.62 pp");
+  expect(change(0, "%")).toBe("0 pp");
+  expect(value(-1.2, "% change on previous month")).toBe("-1.2%");
 });
 
 test("the API date is the UTC day", () => {

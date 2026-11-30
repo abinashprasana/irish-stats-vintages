@@ -38,11 +38,14 @@ async function load(path, attempts, wait) {
   }
 }
 
-// One request per path, shared by every part of the page that needs it.
+// One request per path, shared by every part of the page that needs it. A request that finally
+// fails is reported once through `connection.failed`; callers simply never receive an answer.
 export function get(path, { attempts = 8, wait = 8000 } = {}) {
   if (!cache.has(path)) {
-    const request = load(path, attempts, wait);
-    request.catch(() => cache.delete(path));
+    const request = load(path, attempts, wait).catch(() => {
+      cache.delete(path);
+      return new Promise(() => {});
+    });
     cache.set(path, request);
   }
   return cache.get(path);

@@ -58,11 +58,16 @@ def raw_ecb() -> dict:
     return capture("ecb")
 
 
+@asset
+def raw_oecd() -> dict:
+    return capture("oecd")
+
+
 # These keys are the ones dagster-dbt gives the dbt sources, which links the two graphs.
 STORE = [AssetKey(["capture", "observations"]), AssetKey(["capture", "series"])]
 
 
-@multi_asset(specs=[AssetSpec(key, deps=[raw_cso, raw_ecb]) for key in STORE])
+@multi_asset(specs=[AssetSpec(key, deps=[raw_cso, raw_ecb, raw_oecd]) for key in STORE])
 def observation_store():
     run = ingest()
     for key in STORE:
@@ -75,13 +80,16 @@ def dbt_models(context: AssetExecutionContext, dbt: DbtCliResource):
 
 
 @asset(deps=STORE)
-def capture_health(raw_cso: dict, raw_ecb: dict) -> None:
+def capture_health(raw_cso: dict, raw_ecb: dict, raw_oecd: dict) -> None:
     """Fail the run loudly, after everything that did work has been stored."""
     runs = (config.DATA / "runs.jsonl").read_text(encoding="utf-8").splitlines()
     last_ingest = next(r for r in map(json.loads, reversed(runs)) if r["source"] == "ingest")
     problems = {
-        "errors": raw_cso["errors"] + raw_ecb["errors"] + last_ingest["errors"],
-        "stale": raw_cso["stale"] + raw_ecb["stale"],
+        "errors": raw_cso["errors"]
+        + raw_ecb["errors"]
+        + raw_oecd["errors"]
+        + last_ingest["errors"],
+        "stale": raw_cso["stale"] + raw_ecb["stale"] + raw_oecd["stale"],
     }
     if any(problems.values()):
         raise Failure(f"capture is unhealthy: {json.dumps(problems)}")
@@ -97,11 +105,12 @@ daily = define_asset_job("daily_capture", selection=AssetSelection.all() - feed_
 # Rebuilds the database from the committed observations, then writes the feed. No capture.
 rebuild_and_feed = define_asset_job(
     "weekly_feed",
-    selection=AssetSelection.all() - AssetSelection.assets(raw_cso, raw_ecb, capture_health),
+    selection=AssetSelection.all()
+    - AssetSelection.assets(raw_cso, raw_ecb, raw_oecd, capture_health),
 )
 
 defs = Definitions(
-    assets=[raw_cso, raw_ecb, observation_store, dbt_models, capture_health, weekly_feed],
+    assets=[raw_cso, raw_ecb, raw_oecd, observation_store, dbt_models, capture_health, weekly_feed],
     resources={"dbt": DbtCliResource(project_dir=DBT, profiles_dir=str(DBT.profiles_dir))},
     jobs=[daily, rebuild_and_feed],
     # CSO releases carry an 11:00 UTC stamp, so run after that.

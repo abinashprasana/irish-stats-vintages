@@ -128,7 +128,11 @@ def test_ecb_stores_once(tmp_path):
 def test_series_config_follows_the_selection_rules():
     series = config.series()
     active = [s for s in series if s["status"] == "active"]
-    assert 5 <= len(active) <= 8
+    # The brief's 5 to 8 covers the series captured forward. The OECD series are added on top
+    # because they bring revision history from the source itself.
+    forward = [s for s in active if s["source"] != "oecd"]
+    assert 5 <= len(forward) <= 8
+    assert 1 <= len(active) - len(forward) <= 3
     assert len({s["id"] for s in series}) == len(series)
     assert all(s["frequency"] in ("monthly", "quarterly") for s in active)
     assert "CPM01" not in {s["code"] for s in active}

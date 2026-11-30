@@ -35,6 +35,8 @@
       .nice()
       .range([height - pad.b, pad.t]),
   );
+  // Under four years, label months so the axis does not repeat the same year.
+  const short = $derived(x.domain()[1] - x.domain()[0] < 4 * 365 * 86_400_000);
   const path = $derived(
     shown.length
       ? line()
@@ -86,7 +88,7 @@
       {/each}
       {#each x.ticks(width < 520 ? 3 : 6) as tick}
         <text class="tick num" x={x(tick)} y={height - 8} text-anchor="middle">
-          {tick.getUTCFullYear()}
+          {short ? periodLabel(`${tick.getUTCFullYear()}-${String(tick.getUTCMonth() + 1).padStart(2, "0")}`) : tick.getUTCFullYear()}
         </text>
       {/each}
     {/if}
@@ -206,7 +208,7 @@
       opacity: 0.7;
     }
     to {
-      opacity: 0.18;
+      opacity: 0;
     }
   }
   :global(html.reduce-motion) .print,

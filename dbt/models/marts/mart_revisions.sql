@@ -3,10 +3,16 @@
 -- first_release_seen guards the revision statistics. Everything in a series' first capture had
 -- already been published, and perhaps revised, before we looked. Only periods later than the
 -- last one in that first capture are first releases we actually saw.
+--
+-- For a source that supplies its own history, the first look is its oldest edition instead,
+-- since every later edition is on record.
 with first_capture_rows as (
     select series_id, period
     from {{ ref('vintages') }}
-    qualify rank() over (partition by series_id order by fetched_at) = 1
+    qualify rank() over (
+        partition by series_id
+        order by case when vintage_origin = 'source_history' then published_at else fetched_at end
+    ) = 1
 ),
 
 first_capture as (

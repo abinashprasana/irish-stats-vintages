@@ -29,7 +29,20 @@ export function value(v, unit = "") {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   });
-  return unit === "%" || unit === "PCCH" ? `${text}%` : text;
+  return isPercent(unit) ? `${text}%` : text;
+}
+
+export function isPercent(unit = "") {
+  return unit === "PCCH" || unit.startsWith("%");
+}
+
+// A revision: the latest value minus the first. Percent series move in percentage points.
+export function change(v, unit) {
+  const sign = v > 0 ? "+" : v < 0 ? "−" : "";
+  const size = Math.abs(v);
+  const digits = isPercent(unit) ? 2 : Math.abs(v) >= 1000 ? 0 : 1;
+  const text = size.toLocaleString("en-IE", { maximumFractionDigits: digits });
+  return isPercent(unit) ? `${sign}${text} pp` : `${sign}${text}`;
 }
 
 // "Consumer Price Index, all items, base ..." to "Consumer Price Index".

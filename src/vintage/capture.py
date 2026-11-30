@@ -1,7 +1,7 @@
 """Fetch what changed at one source, store it, and record what happened.
 
-State is one small JSON file per source, so that a change shows up in git and the two
-sources never write to the same file.
+State is one small JSON file per source, so that a change shows up in git and no two
+sources write to the same file.
 """
 
 import json
@@ -12,7 +12,7 @@ from pathlib import Path
 import httpx
 
 from vintage import SchemaError, config
-from vintage.sources import cso, ecb
+from vintage.sources import cso, ecb, oecd
 from vintage.sources.http import Client
 from vintage.store import raw
 
@@ -103,6 +103,20 @@ def capture_ecb(client: Client, data: Path, series: list[dict], now: datetime, r
     write_state(data, "ecb", state)
 
 
+def capture_oecd(client: Client, data: Path, series: list[dict], now: datetime, run: dict) -> None:
+    state = read_state(data, "oecd")
+    for entry in series:
+        code = entry["code"]
+        try:
+            body = oecd.history(client, code, entry["start"])
+            store_table(
+                data, "oecd", code, body, lambda b, c=code: oecd.check(b, c), state, now, run
+            )
+        except FAILURES as error:
+            run["errors"].append({"code": code, "error": str(error)})
+    write_state(data, "oecd", state)
+
+
 def stale_series(data: Path, series: list[dict], limits: dict, now: datetime) -> list[str]:
     """Series whose source has not published anything for longer than expected."""
     late = []
@@ -128,7 +142,8 @@ def capture(
     active = [s for s in series if s["source"] == source and s["status"] == "active"]
     run = {"source": source, "at": now.isoformat(), "stored": [], "unchanged": [], "errors": []}
 
-    {"cso": capture_cso, "ecb": capture_ecb}[source](client, data, active, now, run)
+    captures = {"cso": capture_cso, "ecb": capture_ecb, "oecd": capture_oecd}
+    captures[source](client, data, active, now, run)
 
     run["stale"] = stale_series(data, active, config.settings()["max_age_days"], now)
     run["requests"] = len(client.log)

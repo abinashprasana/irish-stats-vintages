@@ -62,8 +62,40 @@ Quirks:
 * National accounts and labour flows are published under the `ESTAT` and `EUROSTAT` agencies, not
   `ECB`.
 
+## OECD revisions database
+
+| | |
+|---|---|
+| Publisher | OECD. The figures are the OECD's republication of national data |
+| Dataflow | `OECD.SDD.STES,DSD_STES_REVISIONS@DF_STES_REVISIONS,4.0` (Main Economic Indicators original release data and revisions database) |
+| Series | `https://sdmx.oecd.org/public/rest/data/OECD.SDD.STES,DSD_STES_REVISIONS@DF_STES_REVISIONS,4.0/{key}.?startPeriod=2015-01&format=csvfile` |
+| Key needed | No |
+| Series captured | `IRL.M.UNEMP.PT_LF._T`, `IRL.Q.B1GQ_Q.XDC._T`, `IRL.M.TOVM.IX.G47` |
+| Key order | REF_AREA, FREQ, MEASURE, UNIT_MEASURE, ACTIVITY, EDITION. A key with fewer than six positions is refused with 403 |
+| Licence | The [OECD terms](https://www.oecd.org/en/about/terms-conditions.html) allow reuse for any purpose with a citation. Third-party restrictions on these series: unverified |
+| Rate limit | 60 downloads an hour, stated in the [OECD API guidance](https://www.oecd.org/en/data/insights/data-explainers/2024/11/Api-best-practices-and-recommendations.html) |
+| Access from GitHub Actions | Unverified |
+
+Attribution: OECD (2026), Main Economic Indicators: original release data and revisions database,
+https://data-explorer.oecd.org (accessed on 30 November 2026).
+
+Quirks, checked on 30 November 2026:
+
+* `EDITION` is a month such as `202611`. The day of release is not given, so a value is dated at the
+  end of its edition's month.
+* Each edition is a full snapshot, so every response repeats all older editions. Ingestion keeps a
+  version only when its value differs from the last one stored for that period.
+* Values carry float noise, for example `4.09999999999999`. They are rounded to the `DECIMALS`
+  column before comparing.
+* Irish consumer prices are not in the database for Ireland.
+* Rebases: retail trade and industrial production were rescaled in the October 2018 edition, every
+  period by the same ratio (0.903 and 0.63). GDP volume levels shift each summer when the CSO
+  re-references its chain-linked figures. This is why those series are compared as growth.
+* The unemployment rate here can differ from the CSO's own monthly figure. On 30 November 2026 the
+  OECD gave 5.0% for September 2026 and the CSO 4.8%.
+
 ## Requests made
 
-The daily run makes one CSO collection request, one request for each CSO table that changed and one
-ECB request. Requests to one host are never made in parallel and are at least one second apart.
+The daily run makes one CSO collection request, one request for each CSO table that changed, one
+ECB request and three OECD requests. Requests to one host are never made in parallel and are at least one second apart.
 Server errors and 429 responses are retried twice with a longer wait.

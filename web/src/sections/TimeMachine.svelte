@@ -53,10 +53,13 @@
 
   const cutoff = $derived(day ? Date.parse(`${day}T23:59:59.999Z`) : 0);
   const knownRows = $derived(history.filter((row) => Date.parse(row.published_at) <= cutoff));
-  // Every version known by then except the newest one for its period.
-  const ghosts = $derived(
-    knownRows.filter((row, i) => knownRows.slice(i + 1).some((later) => later.period === row.period)),
-  );
+  // Every version known by then except the newest one for its period, for the latest 36 periods
+  // shown. Further back the rings would merge into a cloud.
+  const ghosts = $derived.by(() => {
+    const newest = new Map(knownRows.map((row) => [row.period, row]));
+    const recent = new Set([...newest.keys()].sort().slice(-36));
+    return knownRows.filter((row) => recent.has(row.period) && newest.get(row.period) !== row);
+  });
   const from = $derived(
     span === "all" ? null : new Date(Date.UTC(new Date().getUTCFullYear() - (span === "10" ? 10 : 2), 0, 1)),
   );
@@ -137,7 +140,7 @@
         {#if answer?.note}<p class="note">{answer.note}</p>{/if}
         <p class="legend">
           <span><span class="key now"></span> as known on this date</span>
-          <span><span class="key old"></span> earlier versions still on record then ({ghosts.length})</span>
+          <span><span class="key old"></span> earlier versions on record then, latest 36 periods ({ghosts.length})</span>
         </p>
       </div>
 

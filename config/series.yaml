@@ -83,6 +83,50 @@ series:
     why: Harmonised inflation, comparable across the euro area. Replaces the old ICP series.
     status: active
 
+  # OECD Main Economic Indicators revisions database. It keeps every monthly edition since 1999,
+  # so these series carry revisions from the source itself (vintage_origin source_history).
+  # These are the OECD's republished figures, not the CSO's own releases, and can differ.
+  # Index and volume levels are rebased and re-referenced, which moves every period at once,
+  # so those series are compared as growth on the previous period, computed inside each edition.
+  - id: oecd_unemployment_rate
+    source: oecd
+    code: IRL.M.UNEMP.PT_LF._T
+    start: "2015-01"
+    transform: level
+    unit: "%"
+    frequency: monthly
+    title: Unemployment rate, as published in OECD Main Economic Indicators
+    why: Every monthly edition since 2015 is on record, so revisions are known from the source.
+    status: active
+
+  - id: oecd_gdp_growth
+    source: oecd
+    code: IRL.Q.B1GQ_Q.XDC._T
+    start: "2015-01"
+    transform: growth
+    decimals: 2
+    unit: "% change on previous quarter"
+    frequency: quarterly
+    title: GDP volume, % change on previous quarter, computed from each OECD edition
+    why: >
+      Irish GDP is heavily revised. Levels are re-referenced every year, so growth is compared
+      instead. Growth is computed by this archive from the levels in each edition.
+    status: active
+
+  - id: oecd_retail_volume_growth
+    source: oecd
+    code: IRL.M.TOVM.IX.G47
+    start: "2015-01"
+    transform: growth
+    decimals: 1
+    unit: "% change on previous month"
+    frequency: monthly
+    title: Retail trade volume, % change on previous month, computed from each OECD edition
+    why: >
+      A monthly activity measure with long edition history. The index was rebased in October
+      2018, so growth is compared instead. Growth is computed by this archive.
+    status: active
+
   - id: ecb_icp_annual_rate
     source: ecb
     code: ICP.M.IE.N.000000.4.ANR
