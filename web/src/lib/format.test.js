@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { change, isoDay, periodDate, periodLabel, shortTitle, value } from "./format.js";
+import { change, daysRunning, isoDay, periodDate, periodLabel, shortTitle, value } from "./format.js";
 
 describe("periods", () => {
   test("months and quarters start on their first day, in UTC", () => {
@@ -23,6 +23,12 @@ test("revisions to percent series are in percentage points", () => {
   expect(change(-3.623, "%")).toBe("−3.62 pp");
   expect(change(0, "%")).toBe("0 pp");
   expect(value(-1.2, "% change on previous month")).toBe("-1.2%");
+});
+
+test("days running counts calendar days, including the first", () => {
+  const first = "2026-11-29T19:14:44Z";
+  expect(daysRunning(first, Date.parse("2026-11-29T23:00:00Z"))).toBe(1);
+  expect(daysRunning(first, Date.parse("2026-11-30T00:30:00Z"))).toBe(2);
 });
 
 test("the API date is the UTC day", () => {

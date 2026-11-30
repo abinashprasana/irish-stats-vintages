@@ -4,6 +4,7 @@
   import Hero from "./sections/Hero.svelte";
   import Method from "./sections/Method.svelte";
   import RevisionBoard from "./sections/RevisionBoard.svelte";
+  import Spotlight from "./sections/Spotlight.svelte";
   import ThisWeek from "./sections/ThisWeek.svelte";
   import TimeMachine from "./sections/TimeMachine.svelte";
   import TwoClocks from "./sections/TwoClocks.svelte";
@@ -19,12 +20,9 @@
       .filter((s) => s.status === "active")
       .sort((a, b) => (b.data_status === "source_history") - (a.data_status === "source_history")),
   );
-  const days = $derived(
-    health?.first_capture
-      ? Math.floor((Date.now() - Date.parse(health.first_capture)) / 86_400_000)
-      : 0,
-  );
 </script>
+
+<div class="progress" aria-hidden="true"></div>
 
 <nav>
   <a class="mark" href="#top" aria-label="Vintage, back to top">
@@ -51,7 +49,8 @@
 
 <main id="top">
   <Hero series={active} />
-  <TwoClocks firstCapture={health?.first_capture} {days} />
+  <TwoClocks firstCapture={health?.first_capture} />
+  <Spotlight series={active} />
   <TimeMachine series={active} />
   <RevisionBoard series={active} />
   <ThisWeek {catalogue} />
@@ -120,7 +119,34 @@
     color: var(--muted);
     font-size: 14px;
   }
+  /* How far down the page the reader is. CSS only, and off for reduced motion. */
+  .progress {
+    display: none;
+  }
+  @supports (animation-timeline: scroll()) {
+    @media (prefers-reduced-motion: no-preference) {
+      :global(html:not(.reduce-motion)) .progress {
+        display: block;
+        position: fixed;
+        inset: 0 0 auto;
+        height: 2px;
+        z-index: 41;
+        background: var(--safelight);
+        transform-origin: left;
+        animation: grow linear both;
+        animation-timeline: scroll(root);
+      }
+    }
+  }
+  @keyframes grow {
+    from {
+      transform: scaleX(0);
+    }
+  }
   @media (max-width: 520px) {
+    .links {
+      gap: 14px;
+    }
     .links a:last-child {
       display: none;
     }

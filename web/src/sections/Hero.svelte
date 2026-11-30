@@ -1,8 +1,9 @@
 <script>
   import { get } from "../lib/api.svelte.js";
   import { count } from "../lib/count.js";
-  import { dayLabel, isoDay, periodLabel, shortTitle, value } from "../lib/format.js";
+  import { dayLabel, daysRunning, isoDay, periodLabel, shortTitle, value } from "../lib/format.js";
   import Line from "../lib/Line.svelte";
+  import { open } from "../lib/selection.svelte.js";
 
   let { series = [] } = $props();
 
@@ -21,11 +22,7 @@
     }
   });
 
-  const days = $derived(
-    health?.first_capture
-      ? Math.floor((Date.now() - Date.parse(health.first_capture)) / 86_400_000)
-      : 0,
-  );
+  const days = $derived(health?.first_capture ? daysRunning(health.first_capture) : 0);
   const latest = (points) => points?.findLast((p) => p.value !== null);
 </script>
 
@@ -48,8 +45,8 @@
         <div><dt>series captured</dt><dd class="num" use:count={series.length}></dd></div>
         <div><dt>values held</dt><dd class="num" use:count={health.observations}></dd></div>
         <div>
-          <dt>daily captures since {dayLabel(health.first_capture)}</dt>
-          <dd class="num" use:count={days + 1}></dd>
+          <dt>days of daily capture, since {dayLabel(health.first_capture)}</dt>
+          <dd class="num" use:count={days}></dd>
         </div>
         <div>
           <dt>periods revised at least once</dt>
@@ -63,7 +60,16 @@
     {#each series.slice(0, 8) as s, i (s.series_id)}
       {@const points = prints[s.series_id]}
       {@const last = latest(points)}
-      <li class="frame">
+      <li>
+        <a
+          class="frame"
+          href="#time-machine"
+          aria-label="Open {shortTitle(s.title)} in the archive"
+          onclick={(event) => {
+            event.preventDefault();
+            open(s.series_id);
+          }}
+        >
         <span class="name">{shortTitle(s.title)}</span>
         {#if points}
           <Line
@@ -81,6 +87,7 @@
         {:else}
           <span class="developing" aria-hidden="true"></span>
         {/if}
+        </a>
       </li>
     {/each}
   </ul>
@@ -146,12 +153,24 @@
     background: var(--line);
     border: 1px solid var(--line);
   }
+  .contact-sheet li {
+    display: grid;
+  }
   .frame {
+    color: inherit;
+    text-decoration: none;
+    transition: background 200ms var(--ease-out);
     display: grid;
     gap: 8px;
     padding: 16px;
     background: var(--ink);
     min-height: 140px;
+  }
+  .frame:hover {
+    background: var(--ink-raised);
+  }
+  .frame:hover .name {
+    color: var(--bone);
   }
   .name {
     font-size: 13px;

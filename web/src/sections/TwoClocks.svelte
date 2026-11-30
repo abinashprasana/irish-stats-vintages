@@ -5,7 +5,7 @@
   import { gsap, reduced, ScrollTrigger } from "../lib/motion.js";
   import { dayLabel } from "../lib/format.js";
 
-  let { firstCapture = null, days = 0 } = $props();
+  let { firstCapture = null } = $props();
 
   const periods = ["Jan", "Feb", "Mar"];
   const known = ["5 Jan", "12 Jan", "19 Jan"];
@@ -94,8 +94,9 @@
       </div>
       <figcaption>
         {#if firstCapture}
-          The real archive started on {dayLabel(firstCapture)}. It has {days + 1} day{days ? "s" : ""}
-          of rows so far, and adds one each day a source publishes something new.
+          In the real archive, the OECD series bring every edition back to 2015. The CSO and ECB
+          series start at the first capture on {dayLabel(firstCapture)}, and gain a row each time
+          the source changes a figure.
         {/if}
       </figcaption>
     </figure>

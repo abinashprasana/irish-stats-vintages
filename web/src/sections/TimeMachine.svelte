@@ -1,9 +1,12 @@
 <script>
   // Pick a series and a date. The chart shows what the API says was known by the end of
   // that day. Older versions still known then sit behind as faint rings.
+  import { untrack } from "svelte";
   import { get } from "../lib/api.svelte.js";
   import { dayLabel, isoDay, periodLabel, shortTitle, unitLabel, value } from "../lib/format.js";
   import Line from "../lib/Line.svelte";
+  import { reduced } from "../lib/motion.js";
+  import { selection } from "../lib/selection.svelte.js";
 
   let { series = [] } = $props();
 
@@ -18,6 +21,31 @@
   $effect(() => {
     if (!chosen && series.length) chosen = series[0].series_id;
   });
+  // Another section can send the reader here with a series chosen.
+  $effect(() => {
+    if (selection.series && selection.series !== untrack(() => chosen)) {
+      chosen = selection.series;
+      playing = false;
+    }
+  });
+
+  // Replay: step through every date in order, waiting for each answer before moving on.
+  let playing = $state(false);
+  async function replay() {
+    if (playing) {
+      playing = false;
+      return;
+    }
+    playing = true;
+    const id = chosen;
+    for (let i = index >= days.length - 1 ? 0 : index; i < days.length; i++) {
+      if (!playing || chosen !== id) break;
+      index = i;
+      await get(`/series/${id}/asof?date=${days[i]}`);
+      await new Promise((resolve) => setTimeout(resolve, reduced ? 120 : 420));
+    }
+    playing = false;
+  }
 
   // The days on which something about this series became known, plus today.
   const days = $derived([
@@ -84,7 +112,10 @@
         role="radio"
         aria-checked={s.series_id === chosen}
         class:on={s.series_id === chosen}
-        onclick={() => (chosen = s.series_id)}
+        onclick={() => {
+          chosen = selection.series = s.series_id;
+          playing = false;
+        }}
       >
         {shortTitle(s.title)}
       </button>
@@ -111,6 +142,16 @@
             <span>{days.length} date{days.length === 1 ? "" : "s"} with something new</span>
           </span>
         </label>
+        <button class="replay" onclick={replay} disabled={days.length < 2} aria-pressed={playing}>
+          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+            {#if playing}
+              <rect x="1" y="1" width="3.5" height="10" /><rect x="7.5" y="1" width="3.5" height="10" />
+            {:else}
+              <path d="M2 1 L11 6 L2 11 Z" />
+            {/if}
+          </svg>
+          {playing ? "Pause" : "Replay every edition"}
+        </button>
         <div class="spans" role="group" aria-label="Time range">
           {#each [["all", "All"], ["10", "10 years"], ["2", "2 years"]] as [key, text]}
             <button class:on={span === key} aria-pressed={span === key} onclick={() => (span = key)}>{text}</button>
@@ -220,6 +261,28 @@
     border-color: var(--safelight);
     color: var(--bone);
     box-shadow: inset 0 -2px 0 var(--safelight);
+  }
+  .replay {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font: 600 14px/1 var(--display);
+    color: var(--ink);
+    background: var(--safelight);
+    border: 1px solid var(--safelight);
+    padding: 11px 16px;
+    cursor: pointer;
+  }
+  .replay svg {
+    fill: currentColor;
+  }
+  .replay[aria-pressed="true"] {
+    background: transparent;
+    color: var(--bone);
+  }
+  .replay:disabled {
+    opacity: 0.4;
+    cursor: default;
   }
   .desk {
     display: grid;

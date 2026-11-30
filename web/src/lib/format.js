@@ -17,6 +17,12 @@ export function dayLabel(iso) {
   return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 }
 
+// Calendar days the archive has run, counting the first day: started yesterday means 2.
+export function daysRunning(firstCapture, now = Date.now()) {
+  const day = (t) => Math.floor(new Date(t).getTime() / 86_400_000);
+  return day(now) - day(firstCapture) + 1;
+}
+
 // The YYYY-MM-DD the API takes, for a moment in UTC.
 export function isoDay(moment) {
   return new Date(moment).toISOString().slice(0, 10);
