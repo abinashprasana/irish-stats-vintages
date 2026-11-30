@@ -1,5 +1,6 @@
 <script>
   import { connection, get } from "./lib/api.svelte.js";
+  import Mark from "./lib/Mark.svelte";
   import "./lib/motion.js";
   import Hero from "./sections/Hero.svelte";
   import Method from "./sections/Method.svelte";
@@ -11,6 +12,7 @@
 
   let catalogue = $state([]);
   let health = $state(null);
+  let replays = $state(0);
   get("/series").then((all) => (catalogue = all));
   get("/health").then((h) => (health = h));
 
@@ -25,10 +27,14 @@
 <div class="progress" aria-hidden="true"></div>
 
 <nav>
-  <a class="mark" href="#top" aria-label="Vintage, back to top">
-    <svg width="22" height="16" viewBox="0 0 22 16" aria-hidden="true">
-      <path d="M1 13 L7 7 L12 10 L21 2" fill="none" stroke="var(--safelight)" stroke-width="2" />
-    </svg>
+  <a
+    class="mark"
+    href="#top"
+    aria-label="Vintage, back to top"
+    onpointerenter={() => replays++}
+    onfocus={() => replays++}
+  >
+    <Mark size={24} play={replays > 0} run={replays} />
     Vintage
   </a>
   <div class="links">

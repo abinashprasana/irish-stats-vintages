@@ -1,4 +1,9 @@
-# Vintage
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-dark.svg">
+    <img alt="Vintage" src="docs/brand/logo-light.svg" width="240">
+  </picture>
+</h1>
 
 Official statistics get revised, and the latest download no longer shows what was published before.
 Vintage keeps each version of selected Irish figures as it captures them, so you can ask what was

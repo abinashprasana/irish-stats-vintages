@@ -3,6 +3,7 @@
   import { count } from "../lib/count.js";
   import { dayLabel, daysRunning, isoDay, periodLabel, shortTitle, value } from "../lib/format.js";
   import Line from "../lib/Line.svelte";
+  import Mark from "../lib/Mark.svelte";
   import { open } from "../lib/selection.svelte.js";
 
   let { series = [] } = $props();
@@ -28,6 +29,7 @@
 
 <header class="hero">
   <div class="copy">
+    <Mark size={56} />
     <p class="eyebrow">Irish economic statistics, version by version</p>
     <h1>What did Ireland know, and&nbsp;when?</h1>
     <p class="lede">
