@@ -49,8 +49,10 @@ def describe(change: dict) -> str:
         return f"{change['period']}: first value {number(change['value'])}"
     if change["change_type"] == "withdrawn":
         return f"{change['period']}: withdrawn, was {number(change['previous_value'])}"
+    held = change["previous_published_at"]
+    since = f" (held since {held:%d %b %Y})" if held else ""
     return (
-        f"{change['period']}: revised from {number(change['previous_value'])} "
+        f"{change['period']}: revised from {number(change['previous_value'])}{since} "
         f"to {number(change['value'])}"
     )
 
@@ -59,11 +61,14 @@ def render(feed: dict) -> str:
     lines = [
         f"# What changed in week {feed['week']}",
         "",
-        f"Captures from {feed['from']} to {feed['to']}, UTC.",
+        (
+            f"Changes the sources published from {feed['from']} to {feed['to']}, UTC. A revision is "
+            "compared with the last version this archive holds, which can be several releases older."
+        ),
         "",
     ]
     if not feed["changes"]:
-        lines += ["No figures changed in the captures this week.", ""]
+        lines += ["No published figure changed this week.", ""]
     by_series = sorted(feed["changes"], key=lambda c: c["series_id"])
     for _, group in groupby(by_series, key=lambda c: c["series_id"]):
         found = list(group)

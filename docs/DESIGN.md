@@ -91,10 +91,11 @@ A revision is the latest value minus the first value, in the series' own unit.
 
 A period counts only if both are true:
 
-* **The archive saw its first release.** Everything in a series' first capture had already been
-  published, and perhaps revised, before we looked. Only later periods count. For a source's own
-  history the record starts at its oldest edition that holds a value, and periods first published
-  after that edition count.
+* **Its first release is on record.** A period's first value on record is its first release only
+  if the period was the newest one in the release that first shows it. Each release adds a new
+  period, so the newest one is new, while older periods in the same release may already have been
+  revised. One rule covers daily captures, Internet Archive copies, ECB validity dates and OECD
+  editions. It assumes a release adds at most one new period.
 * **There has been a later release since.** A period that only just appeared has had no chance to be
   revised, and counting it would pull every revision towards zero.
 
@@ -104,10 +105,15 @@ choice, not a statistical rule, and quantiles from so few points are rough.
 
 Limits: periods of different ages are pooled, so older periods have had longer to be revised.
 
+Series whose levels are re-referenced every year (`levels_comparable: false` in the config) get
+no revision statistics and say why.
+
 ## Weekly feed
 
-For one ISO week it lists every change seen by captures in that week, not only the last two
-captures. A series' first capture is reported as the start of its record, not as changes. Retired
+For one ISO week it lists every change the sources published in that week. It is windowed on
+publication, not on when this archive noticed: a change found by comparing an old archived copy
+with a new capture happened some time in between. Each revision names when the version it is
+compared with was published, since that can be several releases back. A series' first capture is reported as the start of its record, not as changes. Retired
 and replaced series are listed every week. The output depends only on the data and the week, so
 running it twice gives the same files.
 

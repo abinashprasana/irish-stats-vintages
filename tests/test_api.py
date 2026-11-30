@@ -22,10 +22,11 @@ RETIRED = {
 
 @pytest.fixture(scope="module")
 def archive(tmp_path_factory):
-    """Three captures of one series. Only February and March qualify for revision statistics.
+    """Three captures of one series. Only January and March qualify for revision statistics.
 
-    January was already there at the first capture. April appears only in the newest release.
-    February is revised from 10 to 12 and March stays at 20.
+    January was the newest month in the first capture, so that was its first release; it is
+    revised from 1.0 to 1.5. February and March arrived in the same release, and only the newest,
+    March, is trusted as a first release; it stays at 20. April appears only in the newest release.
     """
     data = tmp_path_factory.mktemp("api")
     capture_table(data, "T1", 5, 4, {"202601": 1.0})
@@ -115,7 +116,7 @@ def test_asof_warns_when_the_archive_was_not_watching_yet(client):
     # The source stamped January on the 4th. The archive first captured it on the 5th.
     early = client.get("/series/alpha/asof?date=2026-01-04").json()
     assert early["observations"]
-    assert "before the first capture on 2026-01-05" in early["note"]
+    assert "before the earliest copy held, from 2026-01-05" in early["note"]
     assert client.get("/series/alpha/asof?date=2026-01-05").json()["note"] is None
 
 
@@ -156,12 +157,10 @@ def test_band_once_there_is_enough(client, monkeypatch):
     require_periods(monkeypatch, 2)
     result = client.get("/series/alpha/revisions").json()
     assert result["band_status"] == "ok"
-    assert result["band"] == pytest.approx({"p10": 0.2, "p50": 1.0, "p90": 1.8})
-    assert result["summary"] == {
-        "revised_periods": 1,
-        "mean_revision": 1.0,
-        "mean_absolute_revision": 1.0,
-    }
+    assert result["band"] == pytest.approx({"p10": 0.05, "p50": 0.25, "p90": 0.45})
+    assert result["summary"] == pytest.approx(
+        {"revised_periods": 1, "mean_revision": 0.25, "mean_absolute_revision": 0.25}
+    )
 
 
 def test_changes_leave_out_the_first_capture(client):
@@ -185,7 +184,7 @@ def test_weekly_feed_is_deterministic_and_plain(archive, monkeypatch, tmp_path):
     weekly.write("2026-W04", tmp_path)
     assert (target.read_bytes(), target.with_suffix(".md").read_bytes()) == first
     text = first[1].decode()
-    assert "2026-02: revised from 10 to 12" in text
+    assert "2026-02: revised from 10 (held since 12 Jan 2026) to 12" in text
     assert "old: retired. No longer published." in text
     assert "2026-02: first value" not in text  # that was week 3
 
@@ -199,3 +198,12 @@ def test_missing_database_is_a_clear_503(monkeypatch, tmp_path):
     response = TestClient(app).get("/series")
     assert response.status_code == 503
     assert "not been built" in response.json()["detail"]
+
+
+def test_levels_that_are_re_referenced_get_a_reason_not_a_band(client, monkeypatch):
+    series = [{"id": "alpha", "levels_comparable": False}]
+    monkeypatch.setattr(config, "series", lambda: series)
+    result = client.get("/series/alpha/revisions").json()
+    assert result["band_status"] == "not_comparable"
+    assert "re-referenced" in result["reason"]
+    assert result["band"] is None

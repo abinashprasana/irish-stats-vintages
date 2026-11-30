@@ -15,9 +15,12 @@ There are two kinds of history here, and every value says which it is (`vintage_
   growth and retail volume growth. These figures are the OECD's republication, not the CSO's own
   releases, and can differ from them. The OECD gives the month of each edition but not the day,
   so a value is dated at the end of its edition's month.
-* **Observed history, from 29 November 2026.** The CSO and ECB serve only their latest figures.
-  For their eight series this archive's record starts at its first capture, and a revision can
-  only be seen once the source publishes one after that.
+* **Archived history.** The CSO serves only its latest figures, but the Internet Archive saved some
+  of its API answers. 21 such copies, back to November 2020, are loaded for five CSO tables
+  (`web_archive`). Each carries the CSO's own release time.
+* **Observed history, from 29 November 2026.** Everything else starts at this archive's first
+  capture, and a revision can only be seen once the source publishes one after that. The ECB
+  gives the date each current value took effect, which shows HICP values unrevised since release.
 
 The plan was also to load past versions from the European Central Bank (ECB). A check on
 29 November 2026 asked for history on 54 Irish series and two euro area series, and no request
@@ -34,8 +37,9 @@ series. The full results are in [docs/GATE_RESULTS.md](docs/GATE_RESULTS.md).
 | GitHub Actions workflows | **Unverified.** They have not run yet |
 | Daily capture running on a schedule | **Not happening yet.** Captures so far were run by hand |
 | Deployment on Render | **Not done.** `render.yaml` is untested |
-| Irish figures with two different published values | Yes, in the OECD history: 322 periods across three series. None yet in this archive's own captures |
-| Revision statistics | Checked against an independent recalculation from the raw OECD files, 30 November 2026 |
+| Irish figures with two different published values | Yes: in the OECD history, and in Internet Archive copies of CSO tables |
+| Revision statistics | Checked against an independent recalculation from the raw files for the OECD series, exports and HICP, 30 November 2026 |
+| Revision bands | Given for 5 series: three OECD series, goods exports, Irish HICP. Retail sales has 5 of 8 periods, property prices 2. None for CPI or CSO unemployment yet |
 | CSO and ECB rate limits | Unverified. None is stated where we looked |
 | OECD rate limit | 60 downloads an hour, stated by the OECD. The daily run makes three |
 

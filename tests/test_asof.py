@@ -173,8 +173,10 @@ def test_revisions_only_count_first_releases_we_saw(marts):
         "where series_id = 'alpha' order by period"
     ).fetchall()
     assert rows == [
+        # January shared its first release with a newer month, so it may already have been
+        # revised. February was the newest month then, so that was its first release.
         ("2026-01", 1.0, 1.0, False),
-        ("2026-02", 5.0, None, False),  # withdrawn, and the null is not skipped over
+        ("2026-02", 5.0, None, True),  # withdrawn, and the null is not skipped over
         ("2026-03", 7.0, 7.0, True),
     ]
 

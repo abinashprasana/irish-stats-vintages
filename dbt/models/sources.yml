@@ -28,7 +28,7 @@ sources:
               - not_null
               - accepted_values:
                   arguments:
-                    values: [source_history, observed]
+                    values: [source_history, web_archive, observed]
       - name: series
         description: The series list from config/series.yaml, with when each was last checked.
         config:

@@ -42,6 +42,10 @@ series:
     frequency: quarterly
     title: GDP at constant market prices, seasonally adjusted, euro million
     why: Headline national accounts figure. National accounts are often revised.
+    # Chain-linked levels are re-referenced every year, which moves every quarter at once
+    # (checked 30 Nov 2026: all 120 shared quarters rose 2.3% to 15% between copies). A level
+    # revision would mostly measure that, so no revision statistics are given for it.
+    levels_comparable: false
     status: active
 
   - id: modified_domestic_demand
@@ -52,6 +56,8 @@ series:
     frequency: quarterly
     title: Modified total domestic demand at constant market prices, seasonally adjusted
     why: A measure of the domestic economy with less distortion from multinationals than GDP.
+    # Re-referenced every year like GDP above, so no revision statistics are given for it.
+    levels_comparable: false
     status: active
 
   - id: goods_exports
@@ -69,6 +75,8 @@ series:
     code: RSM08
     dimensions: {STATISTIC: RSM08C04, C02583V03135: V3970}
     unit: "Base Year 2021=100"
+    # Copies from 2025 word the same base as "Base 2021=100".
+    unit_aliases: ["Base 2021=100"]
     frequency: monthly
     title: Retail sales volume, all retail businesses, adjusted, base 2021 = 100
     why: Monthly activity measure, subject to routine revision.

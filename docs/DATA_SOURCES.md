@@ -94,6 +94,45 @@ Quirks, checked on 30 November 2026:
 * The unemployment rate here can differ from the CSO's own monthly figure. On 30 November 2026 the
   OECD gave 5.0% for September 2026 and the CSO 4.8%.
 
+## Internet Archive copies of CSO tables
+
+The CSO's public API serves only the live version of a table. Its documented method for reading
+an earlier release, `ReadPreDataset`, needs Windows sign-in. A `release` number passed to the
+public `ReadDataset` is ignored: on 30 November 2026 releases 1 to 999999 all returned the live
+table.
+
+The Internet Archive's Wayback Machine has saved some answers of the CSO API. Each saved copy is
+the table as published then, with the CSO's own `updated` time inside it.
+
+| | |
+|---|---|
+| Index | `https://web.archive.org/cdx/search/cdx?url=ws.cso.ie/public/api.restful/PxStat.Data.Cube_API.ReadDataset/{matrix}/JSON-stat/*&output=json&filter=statuscode:200&collapse=digest` |
+| One copy | `https://web.archive.org/web/{timestamp}id_/{original address}` |
+| Loaded by | `python -m vintage.backfill`, run once by hand, two seconds between requests |
+| Origin label | `web_archive` |
+
+Copies loaded on 30 November 2026, one per CSO release:
+
+| Table | Copies | Earliest release |
+|---|---|---|
+| `TSM01` goods exports | 11, all JSON-stat 1.0 | 16 November 2020 |
+| `RSM08` retail sales | 5 | 28 January 2025 |
+| `HPM09` property prices | 2 | 15 December 2021 |
+| `NAQ03` GDP, `NAQ05` domestic demand | 1 each | 6 March 2025 |
+| `MUM01` unemployment | 1, the same release as the first capture | 4 November 2026 |
+| `CPM20` consumer prices | none | |
+
+Quirks:
+
+* Copies before 2025 are JSON-stat 1.0, which keeps `id`, `size` and `role` inside `dimension`
+  and calls the unit label `base`. The parser reads both versions.
+* Older retail copies label the unit "Base 2021=100" where today it reads "Base Year 2021=100".
+  The values match on overlapping months (June 2024: 112.0 then, 111.7 now), so
+  `config/series.yaml` names the older wording as an alias.
+* GDP and domestic demand levels are re-referenced each year. Between the March 2025 copy and
+  today all 120 shared quarters rose by 2.3% to 15%, so no level revisions are given for them.
+* Which tables have copies is down to what the Internet Archive happened to save.
+
 ## Requests made
 
 The daily run makes one CSO collection request, one request for each CSO table that changed, one

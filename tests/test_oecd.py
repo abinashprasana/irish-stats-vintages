@@ -148,9 +148,9 @@ def test_history_counts_as_first_releases_seen(archive):
         ).fetchall()
         origins = db.execute("select distinct vintage_origin from vintages").fetchall()
         status = db.execute("select data_status from mart_series_catalogue").fetchall()
-    # January was the only period in the oldest edition, so it is where the record starts.
+    # Each period was the newest one in the edition that first showed it.
     assert rows == [
-        ("2024-01", 3, 4.5, 4.4, False, True),
+        ("2024-01", 3, 4.5, 4.4, True, True),
         ("2024-02", 2, 4.2, 4.1, True, True),
         ("2024-03", 1, 4.3, 4.3, True, True),
     ]

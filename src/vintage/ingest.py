@@ -48,7 +48,9 @@ def ingest_series(data: Path, entry: dict) -> int:
             added += len(rows)
             continue
         if entry["source"] == "cso":
-            parsed = parse_table(body, entry["dimensions"], entry["unit"])
+            parsed = parse_table(
+                body, entry["dimensions"], entry["unit"], tuple(entry.get("unit_aliases", ()))
+            )
         else:
             parsed = parse_series(body, entry["unit"])
         PARSED.validate(parsed)

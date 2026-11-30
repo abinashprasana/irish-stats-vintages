@@ -42,13 +42,17 @@ export function isPercent(unit = "") {
   return unit === "PCCH" || unit.startsWith("%");
 }
 
-// A revision: the latest value minus the first. Percent series move in percentage points.
-export function change(v, unit) {
+// A revision: the latest value minus the first, in words that fit the unit. Percent series move
+// in percentage points, index series in points, euro series in millions.
+export function change(v, unit = "") {
   const sign = v > 0 ? "+" : v < 0 ? "−" : "";
   const size = Math.abs(v);
-  const digits = isPercent(unit) ? 2 : Math.abs(v) >= 1000 ? 0 : 1;
-  const text = size.toLocaleString("en-IE", { maximumFractionDigits: digits });
-  return isPercent(unit) ? `${sign}${text} pp` : `${sign}${text}`;
+  const say = (n, digits) => n.toLocaleString("en-IE", { maximumFractionDigits: digits });
+  if (isPercent(unit)) return `${sign}${say(size, 2)} pp`;
+  if (unit === "Euro Thousand") return `${sign}€${say(size / 1000, 0)}m`;
+  if (unit === "Euro Million") return `${sign}€${say(size, 0)}m`;
+  if (unit.startsWith("Base")) return `${sign}${say(size, 1)} points`;
+  return `${sign}${say(size, 2)}`;
 }
 
 // "Consumer Price Index, all items, base ..." to "Consumer Price Index".

@@ -29,7 +29,7 @@ class Series(BaseModel):
     replaced_by: str | None
     why: str | None
     data_status: str | None = Field(
-        description="source_history, or observed_since: <date>. Null when nothing is held."
+        description="source_history, archived_since: <date> or observed_since: <date>. Null when nothing is held."
     )
     first_period: str | None
     last_period: str | None
@@ -43,7 +43,7 @@ class Observation(BaseModel):
     value: float | None = Field(description="Null means the figure had been withdrawn")
     published_at: datetime
     fetched_at: datetime
-    vintage_origin: Literal["source_history", "observed"]
+    vintage_origin: Literal["source_history", "web_archive", "observed"]
 
 
 class AsOf(BaseModel):
@@ -83,7 +83,8 @@ class Revisions(BaseModel):
         description="Periods whose first release was seen and that have since had another release"
     )
     periods_required: int = Field(description="A design choice, not a statistical rule")
-    band_status: Literal["ok", "insufficient_history"]
+    band_status: Literal["ok", "insufficient_history", "not_comparable"]
+    reason: str | None = Field(default=None, description="Why no statistics are given, if none are")
     summary: RevisionSummary | None = Field(description="Latest value minus first value")
     band: dict[str, float] | None = Field(
         description="Quantiles of latest minus first value, in the series' own unit"
@@ -97,6 +98,9 @@ class Change(BaseModel):
     period: str
     change_type: Literal["new", "revised", "withdrawn"]
     previous_value: float | None
+    previous_published_at: datetime | None = Field(
+        description="When the version it is compared with was published. Can be several releases back"
+    )
     value: float | None
     published_at: datetime
     fetched_at: datetime

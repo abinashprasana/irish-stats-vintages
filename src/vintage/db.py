@@ -28,13 +28,19 @@ def query(sql: str, parameters: list | None = None) -> list[dict]:
 
 
 def changes(since: datetime, until: datetime | None = None) -> list[dict]:
-    """What captures between two UTC times changed, leaving out each series' first capture."""
+    """Changes the sources published between two UTC times.
+
+    Windowed on publication, not on when this archive noticed: changes found by comparing an old
+    archived copy with a new capture happened some time in between, not in the week we saw them.
+    Each series' first capture is left out, as it is where the record starts.
+    """
     return query(
         "select d.series_id, c.title, c.unit, d.period, d.change_type, d.previous_value, "
+        "d.previous_published_at, "
         "d.value, d.published_at, d.fetched_at "
         "from mart_release_diff as d join mart_series_catalogue as c using (series_id) "
-        "where not d.is_first_capture and d.fetched_at >= ? and d.fetched_at < ? "
-        "order by d.fetched_at, d.series_id, d.period",
+        "where not d.is_first_capture and d.published_at >= ? and d.published_at < ? "
+        "order by d.published_at, d.series_id, d.period",
         [since, until or datetime.max],
     )
 

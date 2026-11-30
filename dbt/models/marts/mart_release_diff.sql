@@ -3,6 +3,8 @@ with compared as (
     select
         *,
         lag(value) over by_publication as previous_value,
+        -- The version this one is compared with. It can be several releases older.
+        lag(published_at) over by_publication as previous_published_at,
         row_number() over by_publication as position,
         min(fetched_at) over (partition by series_id) as first_fetched_at
     from {{ ref('vintages') }}
@@ -13,6 +15,7 @@ select
     series_id,
     period,
     previous_value,
+    previous_published_at,
     value,
     published_at,
     fetched_at,

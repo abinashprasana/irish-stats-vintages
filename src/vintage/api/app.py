@@ -93,7 +93,7 @@ def as_of(series_id: str, date: date):
     elif entry["data_status"] != "source_history" and date < entry["first_seen"].date():
         # We did not see these values on that date. Only the source's timestamp says so.
         note = (
-            f"This date is before the first capture on {entry['first_seen']:%Y-%m-%d}. "
+            f"This date is before the earliest copy held, from {entry['first_seen']:%Y-%m-%d}. "
             "The archive was not watching on this date. The source's own timestamp places "
             "these values here. "
             "Earlier values the source may have replaced are not held."
@@ -132,6 +132,21 @@ def revisions(series_id: str):
     """How first releases compare with the latest values. No band without enough history."""
     entry = find(series_id)
     rule = config.settings()["revisions"]
+    configured = next((s for s in config.series() if s["id"] == series_id), {})
+    if configured.get("levels_comparable") is False:
+        return {
+            "series_id": series_id,
+            "unit": entry["unit"],
+            "periods_counted": 0,
+            "periods_required": rule["min_periods"],
+            "band_status": "not_comparable",
+            "reason": (
+                "Its levels are re-referenced every year, which moves every period at once. "
+                "A level revision would mostly measure that, so none is given."
+            ),
+            "summary": None,
+            "band": None,
+        }
     counted = (
         "from mart_revisions where series_id = ? and first_release_seen and had_later_release "
         "and absolute_change is not null"
@@ -163,7 +178,7 @@ def revisions(series_id: str):
 
 @app.get("/feed/changes", response_model=models.Changes)
 def feed_changes(since: date):
-    """What captures on or after a date changed, by when this archive saw the change."""
+    """Changes the sources published on or after a date."""
     start = datetime.combine(since, time.min)
     return {
         "since": since,

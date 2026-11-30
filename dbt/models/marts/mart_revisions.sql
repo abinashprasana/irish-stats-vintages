@@ -1,24 +1,14 @@
 -- First published value against the latest, for each series and period.
 --
--- first_release_seen guards the revision statistics. Everything in a series' first capture had
--- already been published, and perhaps revised, before we looked. Only periods later than the
--- last one in that first capture are first releases we actually saw.
---
--- For a source that supplies its own history, the first look is its oldest edition instead,
--- since every later edition is on record.
-with first_capture_rows as (
-    select series_id, period
+-- first_release_seen guards the revision statistics. A period's first value on record is its
+-- first release only if that period was the newest one in the release that first shows it:
+-- each release adds a new period, so the newest is new, while older periods in it may already
+-- have been revised before we, an archived copy or the oldest edition saw them. This one rule
+-- covers daily captures, Internet Archive copies and OECD editions alike.
+with release_newest as (
+    select series_id, published_at, max(period) as newest_period
     from {{ ref('vintages') }}
-    qualify rank() over (
-        partition by series_id
-        order by case when vintage_origin = 'source_history' then published_at else fetched_at end
-    ) = 1
-),
-
-first_capture as (
-    select series_id, max(period) as last_period
-    from first_capture_rows
-    group by series_id
+    group by series_id, published_at
 ),
 
 latest_release as (
@@ -50,9 +40,10 @@ select
     p.history[-1] as latest_value,
     p.history[-1] - p.history[1] as absolute_change,
     (p.history[-1] - p.history[1]) / nullif(abs(p.history[1]), 0) as relative_change,
-    p.period > f.last_period as first_release_seen,
+    p.period = n.newest_period as first_release_seen,
     -- A period that only appears in the newest release has had no chance to be revised.
     p.first_published_at < r.published_at as had_later_release
 from per_period as p
-inner join first_capture as f using (series_id)
-inner join latest_release as r using (series_id)
+inner join release_newest as n
+    on n.series_id = p.series_id and n.published_at = p.first_published_at
+inner join latest_release as r on r.series_id = p.series_id

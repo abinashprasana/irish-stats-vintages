@@ -32,12 +32,12 @@
                 <span class="num">
                   {#if c.change_type === "revised"}{value(c.previous_value, c.unit)} → {/if}{value(c.value, c.unit)}
                 </span>
-                <span class="when">seen {dayLabel(c.fetched_at)}</span>
+                <span class="when">published {dayLabel(c.published_at)}</span>
               </li>
             {/each}
           </ol>
         {:else}
-          <p class="quiet">No figures changed in the captures of the last seven days.</p>
+          <p class="quiet">No published figure changed in the last seven days.</p>
         {/if}
 
         {#if feed.first_captured.length}

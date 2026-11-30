@@ -25,6 +25,12 @@ test("revisions to percent series are in percentage points", () => {
   expect(value(-1.2, "% change on previous month")).toBe("-1.2%");
 });
 
+test("revisions to level series read in their own units", () => {
+  expect(change(-528100, "Euro Thousand")).toBe("−€528m");
+  expect(change(17421, "Euro Million")).toBe("+€17,421m");
+  expect(change(0.7, "Base Year 2021=100")).toBe("+0.7 points");
+});
+
 test("days running counts calendar days, including the first", () => {
   const first = "2026-11-29T19:14:44Z";
   expect(daysRunning(first, Date.parse("2026-11-29T23:00:00Z"))).toBe(1);
