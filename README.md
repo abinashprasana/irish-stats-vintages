@@ -145,6 +145,7 @@ timeline
 ```
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"pie1": "#f0532f", "pie2": "#46E3B7", "pie3": "#3b82f6", "pieStrokeColor": "#0e1311", "pieSectionTextColor": "#0e1311", "pieTitleTextColor": "#888888", "pieLegendTextColor": "#888888"}}}%%
 pie showData
     title Where the 7,465 versions came from
     "OECD editions" : 4582
