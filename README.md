@@ -21,20 +21,22 @@
 [![uv](https://img.shields.io/badge/uv-packaging-DE5FE9?style=for-the-badge&logo=uv&logoColor=white)](https://docs.astral.sh/uv/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-read%20only-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
 [![DuckDB](https://img.shields.io/badge/DuckDB-2.0-FFF000?style=for-the-badge&logo=duckdb&logoColor=black)](https://duckdb.org)
+<br/>
 [![dbt](https://img.shields.io/badge/dbt-1.12-FF694B?style=for-the-badge&logo=dbt&logoColor=white)](https://www.getdbt.com)
 [![Dagster](https://img.shields.io/badge/Dagster-assets-4F43DD?style=for-the-badge)](https://dagster.io)
+[![Docker](https://img.shields.io/badge/Docker-one%20command-2496ED?style=for-the-badge&logo=docker&logoColor=white)](docker-compose.yml)
+[![Render](https://img.shields.io/badge/Render-free%20plan-46E3B7?style=for-the-badge&logo=render&logoColor=black)](render.yaml)
 <br/>
 [![Svelte](https://img.shields.io/badge/Svelte-5-FF3E00?style=for-the-badge&logo=svelte&logoColor=white)](https://svelte.dev)
 [![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vite.dev)
 [![GSAP](https://img.shields.io/badge/GSAP-motion-0AE448?style=for-the-badge)](https://gsap.com)
 [![D3](https://img.shields.io/badge/D3-charts-F9A03C?style=for-the-badge)](https://d3js.org)
-[![Docker](https://img.shields.io/badge/Docker-one%20command-2496ED?style=for-the-badge&logo=docker&logoColor=white)](docker-compose.yml)
-[![Render](https://img.shields.io/badge/Render-free%20plan-46E3B7?style=for-the-badge&logo=render&logoColor=black)](render.yaml)
 <br/>
 [![CSO](https://img.shields.io/badge/data-CSO%20Ireland-169B62?style=flat-square)](https://data.cso.ie)
 [![ECB](https://img.shields.io/badge/data-ECB-003299?style=flat-square)](https://data.ecb.europa.eu)
 [![OECD](https://img.shields.io/badge/data-OECD-0B3C6B?style=flat-square)](https://data-explorer.oecd.org)
 [![Internet Archive](https://img.shields.io/badge/data-Internet%20Archive-555555?style=flat-square&logo=internetarchive&logoColor=white)](https://web.archive.org)
+<br/>
 [![Tests](https://img.shields.io/badge/tests-70%20Python%20%C2%B7%208%20web%20%C2%B7%2031%20dbt-2ea44f?style=flat-square)](tests/)
 [![Last commit](https://img.shields.io/github/last-commit/abinashprasana/irish-stats-vintages?style=flat-square&label=last%20capture%20or%20change)](https://github.com/abinashprasana/irish-stats-vintages/commits/main)
 
@@ -45,6 +47,20 @@
 </div>
 
 <!-- A short screen recording of the website can go here later. -->
+
+---
+
+## 🗂️ What this is
+
+Vintage is an archive for Irish economic figures that remembers. Government statistics like GDP, inflation, unemployment and exports are published, then quietly corrected for months or years afterwards. Vintage stores every version it can find, each with the date it was published, so you can see a figure as it stood on any day in the past.
+
+It does three things, by itself, on free services:
+
+- 📥 **Collects** 11 Irish series every day from the Central Statistics Office, the European Central Bank and the OECD, plus older versions recovered from the Internet Archive.
+- 🗄️ **Keeps** every version side by side, never overwriting one, so the history can't be lost.
+- 🔎 **Answers** questions like *"what did we know about GDP on 1 May 2017?"* or *"how much do first figures usually change?"*, through a [website](https://abinashprasana.github.io/irish-stats-vintages/), an [open API](https://vintage-api-fv9r.onrender.com/docs) and a weekly feed of changes.
+
+It's for anyone who needs to know what the numbers said at the time: journalists checking a past claim, economists testing a forecast fairly, or anyone curious how much official figures move.
 
 ---
 
