@@ -40,9 +40,10 @@
       scrollTrigger: { trigger: scene, start: "top top", end: "bottom bottom", scrub: 0.4 },
     });
     const show = (selector, at) => timeline.fromTo(q(selector), { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, stagger: 0.15 }, at);
+    // The old sentence is gone before the new one arrives, so the two never overlap.
     const swap = (from, to, at) => {
-      timeline.to(q(`.step-${from}`), { autoAlpha: 0, y: -12 }, at);
-      timeline.fromTo(q(`.step-${to}`), { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0 }, at + 0.3);
+      timeline.to(q(`.step-${from}`), { autoAlpha: 0, y: -12, duration: 0.4 }, at);
+      timeline.fromTo(q(`.step-${to}`), { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 0.6 }, at + 0.45);
     };
     show(".step-0", 0);
     for (let i = 1; i < steps.length; i++) swap(i - 1, i, i * 2);

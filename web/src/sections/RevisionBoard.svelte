@@ -159,6 +159,10 @@
     grid-template-columns: 1fr 1fr;
     gap: 10px 16px;
   }
+  /* The range reads as one phrase, so it gets the full width. */
+  dl > div:first-child {
+    grid-column: 1 / -1;
+  }
   dt {
     font-size: 12px;
     color: var(--muted);

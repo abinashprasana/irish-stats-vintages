@@ -34,7 +34,8 @@
     get(`/series/${id}/history`).then((h) => {
       if (chosen !== id) return;
       history = h.vintages;
-      index = Infinity;
+      // Start at the newest date. A slider can only hold a real position, so not Infinity.
+      index = days.length - 1;
     });
   });
 
