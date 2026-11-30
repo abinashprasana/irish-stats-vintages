@@ -9,9 +9,10 @@ Every observation has:
   trusted.
 
 It also records `fetched_at` (when we saw it), `payload_hash` (which raw response it came from) and
-`vintage_origin`. The origin is `source_history` if a source supplied past versions and `observed`
-if we saw the value ourselves. The OECD series are `source_history`. The CSO and ECB series are
-`observed`, as neither source serves past versions.
+`vintage_origin`. The origin is `source_history` if a source supplied past versions,
+`web_archive` if it came from an Internet Archive copy of a source's answer, and `observed` if we
+saw the value ourselves. The OECD series are `source_history`. The CSO and ECB series are
+`observed`, as neither source serves past versions, plus `web_archive` rows for five CSO tables.
 
 All stored times are UTC without a zone.
 
@@ -113,7 +114,11 @@ no revision statistics and say why.
 For one ISO week it lists every change the sources published in that week. It is windowed on
 publication, not on when this archive noticed: a change found by comparing an old archived copy
 with a new capture happened some time in between. Each revision names when the version it is
-compared with was published, since that can be several releases back. A series' first capture is reported as the start of its record, not as changes. Retired
+compared with was published, since that can be several releases back. A period seen for the
+first time is `new` only if it was the newest period in its release, by the same rule as the
+revision band. Otherwise it is `first_held`: the source published it in an earlier release
+that no copy here holds. A series' first capture is reported as the start of its record, not as
+changes. Retired
 and replaced series are listed every week. The output depends only on the data and the week, so
 running it twice gives the same files.
 

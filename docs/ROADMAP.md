@@ -2,7 +2,6 @@
 
 None of these is built.
 
-* Frontend: a page for browsing series and their vintages.
 * Forecasting: models that read only what was known on the forecast date, through `known_at`.
 * Backtests: replay forecasts against first releases and latest values.
 * Power BI: a report over the marts.

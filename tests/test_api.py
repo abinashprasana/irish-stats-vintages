@@ -85,6 +85,13 @@ def test_only_the_listed_site_may_read_answers(client):
     assert "access-control-allow-origin" not in other.headers
 
 
+def test_hostile_series_ids_are_refused_before_the_database(client):
+    for bad in ["x" * 65, "a'; drop table vintages;--", "Alpha", "a%2e%2e"]:
+        response = client.get(f"/series/{bad}/history")
+        assert response.status_code == 422
+        assert response.headers["x-content-type-options"] == "nosniff"
+
+
 def test_health_and_catalogue(client):
     assert client.get("/health").json()["status"] == "ok"
     assert client.get("/health").headers["cache-control"] == "no-store"
@@ -167,7 +174,7 @@ def test_changes_leave_out_the_first_capture(client):
     result = client.get("/feed/changes?since=2026-01-01").json()
     assert result["first_captured"] == ["alpha"]
     assert [(c["period"], c["change_type"]) for c in result["changes"]] == [
-        ("2026-02", "new"),
+        ("2026-02", "first_held"),  # arrived with March, so it may have been published before
         ("2026-03", "new"),
         ("2026-01", "revised"),
         ("2026-02", "revised"),

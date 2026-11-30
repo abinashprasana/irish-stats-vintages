@@ -94,9 +94,10 @@
       </div>
       <figcaption>
         {#if firstCapture}
-          In the real archive, the OECD series bring every edition back to 2015. The CSO and ECB
-          series start at the first capture on {dayLabel(firstCapture)}, and gain a row each time
-          the source changes a figure.
+          In the real archive, the OECD series bring every edition back to 2015. Five CSO tables
+          have older copies saved by the Internet Archive, back to 2020. Daily capture of the CSO
+          and ECB began on {dayLabel(firstCapture)}, and adds a row each time a source changes a
+          figure.
         {/if}
       </figcaption>
     </figure>

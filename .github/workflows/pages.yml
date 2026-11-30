@@ -33,7 +33,9 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - name: Stop if the API address is not set
-        run: test -n "${{ vars.API_URL }}" || { echo "Set the API_URL repository variable"; exit 1; }
+        env:
+          API_URL: ${{ vars.API_URL }}
+        run: test -n "$API_URL" || { echo "Set the API_URL repository variable"; exit 1; }
       - run: npm ci
       - run: npm test
       - run: npm run build

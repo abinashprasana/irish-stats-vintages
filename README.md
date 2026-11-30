@@ -4,7 +4,8 @@ Official statistics get revised, and the latest download no longer shows what wa
 Vintage keeps each version of selected Irish figures as it captures them, so you can ask what was
 known about a series on a given date.
 
-"Vintage" is a working title. The project is backend only: capture, store, model and serve.
+"Vintage" is a working title. The project captures, stores, models and serves the figures, and a
+static website reads the API.
 
 ## What history exists
 
@@ -169,7 +170,9 @@ No licence has been chosen for the code yet.
 
 ## Limits
 
-* For the CSO and ECB series, history starts at the first capture. Nothing earlier is held.
+* For the CSO and ECB series, history starts at the first capture, except for the Internet
+  Archive copies of five CSO tables. Those have gaps between copies, so a period first seen in
+  a later copy is marked `first_held`, not `new`, and its first release is not known.
 * A date before the first capture can still return CSO or ECB values, placed there by the source's
   own timestamp. The response says so.
 * For those series the revision band returns `insufficient_history` until 8 periods qualify: at
@@ -192,4 +195,4 @@ MacroTrace was named in the project brief and has not been reviewed here. This p
 claim to be new. What it offers is an open, automated capture of Irish
 series, a revision band and a weekly feed of changes.
 
-Forecasting, backtests and a frontend are out of scope. See [docs/ROADMAP.md](docs/ROADMAP.md).
+Forecasting and backtests are out of scope. See [docs/ROADMAP.md](docs/ROADMAP.md).

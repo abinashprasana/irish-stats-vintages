@@ -182,7 +182,11 @@
         {#if answer?.note}<p class="note">{answer.note}</p>{/if}
         <p class="legend">
           <span><span class="key now"></span> as known on this date</span>
-          <span><span class="key old"></span> earlier versions on record then, latest 36 periods ({ghosts.length})</span>
+          <span>
+            <span class="key old"></span>
+            {ghosts.length.toLocaleString("en-IE")} earlier {ghosts.length === 1 ? "version" : "versions"}
+            known by then, for the latest 36 periods
+          </span>
         </p>
       </div>
 
@@ -286,6 +290,7 @@
   }
   .desk {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 24px;
   }
   .controls {
@@ -321,6 +326,7 @@
     background: var(--ink-raised);
     padding: clamp(16px, 2.4vw, 32px);
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 14px;
   }
   .title {
@@ -353,9 +359,6 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 8px 24px;
-  }
-  .legend > span {
-    white-space: nowrap;
   }
   .key {
     display: inline-block;

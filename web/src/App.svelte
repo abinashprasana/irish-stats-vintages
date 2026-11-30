@@ -92,6 +92,7 @@
     font-size: 14px;
     color: var(--bone-dim);
     text-decoration: none;
+    padding: 12px 0;
   }
   .links a:hover {
     color: var(--bone);

@@ -5,7 +5,7 @@ from datetime import date, datetime, time
 from typing import Annotated
 
 import duckdb
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import FastAPI, HTTPException, Path, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
@@ -24,6 +24,7 @@ app = FastAPI(
 )
 
 PERIOD = r"^\d{4}-(0[1-9]|1[0-2]|Q[1-4])$"
+SeriesId = Annotated[str, Path(max_length=64, pattern=r"^[a-z0-9_]+$")]
 
 # The website calls this API from another origin. Only the listed sites may read the answers.
 app.add_middleware(
@@ -41,6 +42,8 @@ async def cache_headers(request: Request, call_next):
     fresh = request.url.path == "/health" or response.status_code != 200
     # Data changes at most once a day, so an hour is a safe time to reuse an answer.
     response.headers["Cache-Control"] = "no-store" if fresh else "public, max-age=3600"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["Referrer-Policy"] = "no-referrer"
     return response
 
 
@@ -63,11 +66,12 @@ def health():
     [row] = db.query(
         "select (select count(*) from mart_series_catalogue) as series, "
         "(select max(last_seen) from mart_series_catalogue) as latest_check, "
-        "(select min(first_seen) from mart_series_catalogue) as first_capture, "
+        "(select min(fetched_at) from vintages where vintage_origin = 'observed') "
+        "as first_capture, "
         "(select count(*) from vintages) as observations, "
         "(select count(*) from mart_revisions where vintage_count > 1) as revised_periods, "
         "(select count(*) from mart_release_diff where not is_first_capture "
-        "and change_type <> 'new') as changes_since_first_capture"
+        "and change_type in ('revised', 'withdrawn')) as changes_since_first_capture"
     )
     return {"status": "ok"} | row
 
@@ -79,7 +83,7 @@ def series():
 
 
 @app.get("/series/{series_id}/asof", response_model=models.AsOf)
-def as_of(series_id: str, date: date):
+def as_of(series_id: SeriesId, date: date):
     """What was known about a series at the end of a day, UTC."""
     entry = find(series_id)
     rows = db.query(
@@ -102,7 +106,7 @@ def as_of(series_id: str, date: date):
 
 
 @app.get("/series/{series_id}/vintages", response_model=models.Vintages)
-def vintages(series_id: str, period: Annotated[str, Query(pattern=PERIOD)]):
+def vintages(series_id: SeriesId, period: Annotated[str, Query(pattern=PERIOD)]):
     """Every value held for one period, oldest first. Period looks like 2026-09 or 2026-Q2."""
     entry = find(series_id)
     rows = db.query(
@@ -116,7 +120,7 @@ def vintages(series_id: str, period: Annotated[str, Query(pattern=PERIOD)]):
 
 
 @app.get("/series/{series_id}/history", response_model=models.History)
-def history(series_id: str):
+def history(series_id: SeriesId):
     """Every value held for a series. For dates and old prints, not for as-of answers."""
     entry = find(series_id)
     rows = db.query(
@@ -128,7 +132,7 @@ def history(series_id: str):
 
 
 @app.get("/series/{series_id}/revisions", response_model=models.Revisions)
-def revisions(series_id: str):
+def revisions(series_id: SeriesId):
     """How first releases compare with the latest values. No band without enough history."""
     entry = find(series_id)
     rule = config.settings()["revisions"]

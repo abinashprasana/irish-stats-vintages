@@ -28,12 +28,13 @@
 
 <header class="hero">
   <div class="copy">
-    <p class="eyebrow">Irish economic statistics, every version kept</p>
+    <p class="eyebrow">Irish economic statistics, version by version</p>
     <h1>What did Ireland know, and&nbsp;when?</h1>
     <p class="lede">
       Official figures get revised, and the latest download hides what was published before.
-      Vintage keeps every version of Irish statistics, from the OECD's monthly editions and its
-      own daily captures of the CSO and ECB, so you can see the numbers as they stood.
+      Vintage keeps the versions of Irish statistics it can find: the OECD's monthly editions,
+      CSO tables saved by the Internet Archive, and its own daily captures of the CSO and ECB.
+      So you can see the numbers as they stood.
     </p>
     <div class="actions">
       <a class="button" href="#time-machine">Open the archive</a>
@@ -44,10 +45,12 @@
       <dl class="stats">
         <div><dt>series captured</dt><dd class="num" use:count={series.length}></dd></div>
         <div><dt>values held</dt><dd class="num" use:count={health.observations}></dd></div>
-        <div>
-          <dt>days of daily capture, since {dayLabel(health.first_capture)}</dt>
-          <dd class="num" use:count={days}></dd>
-        </div>
+        {#if health.first_capture}
+          <div>
+            <dt>days of daily capture, since {dayLabel(health.first_capture)}</dt>
+            <dd class="num" use:count={days}></dd>
+          </div>
+        {/if}
         <div>
           <dt>periods revised at least once</dt>
           <dd class="num" use:count={health.revised_periods}></dd>

@@ -9,7 +9,10 @@
   get(`/feed/changes?since=${since}`).then((f) => (feed = f));
 
   const title = (id) => shortTitle(catalogue.find((s) => s.series_id === id)?.title ?? id);
-  const recent = $derived((feed?.changes ?? []).slice(-12).reverse());
+  const SHOWN = 12;
+  const changes = $derived((feed?.changes ?? []).filter((c) => c.change_type !== "first_held"));
+  const recent = $derived(changes.slice(-SHOWN).reverse());
+  const filled = $derived((feed?.changes ?? []).length - changes.length);
 </script>
 
 <section id="this-week">
@@ -27,17 +30,33 @@
           <ol class="changes">
             {#each recent as c}
               <li>
-                <span class="kind kind-{c.change_type}">{c.change_type}</span>
+                <span class="kind kind-{c.change_type}">{c.change_type.replace("_", " ")}</span>
                 <span>{title(c.series_id)}, {periodLabel(c.period)}</span>
                 <span class="num">
-                  {#if c.change_type === "revised"}{value(c.previous_value, c.unit)} → {/if}{value(c.value, c.unit)}
+                  {#if c.change_type === "revised"}{value(c.previous_value, c.unit)}&nbsp;→&nbsp;{/if}{value(c.value, c.unit)}
                 </span>
-                <span class="when">published {dayLabel(c.published_at)}</span>
+                <span class="when">
+                  published {dayLabel(c.published_at)}{#if c.change_type === "revised" && c.previous_published_at},
+                    compared with the version held since {dayLabel(c.previous_published_at)}{/if}
+                </span>
               </li>
             {/each}
           </ol>
+          {#if changes.length > SHOWN}
+            <p class="started">
+              Showing the latest {SHOWN} of {changes.length}. The API and the weekly feed list all.
+            </p>
+          {/if}
         {:else}
           <p class="quiet">No published figure changed in the last seven days.</p>
+        {/if}
+
+        {#if filled}
+          <p class="started">
+            {filled} earlier {filled === 1 ? "period was" : "periods were"} held here for the first
+            time. They were published in releases this archive has no copy of, so they are not
+            counted as change.
+          </p>
         {/if}
 
         {#if feed.first_captured.length}

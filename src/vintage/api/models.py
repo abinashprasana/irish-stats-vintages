@@ -10,7 +10,10 @@ class Health(BaseModel):
     status: Literal["ok"]
     series: int
     latest_check: datetime | None = Field(description="When a source was last successfully asked")
-    first_capture: datetime | None = Field(description="When the archive's record begins")
+    first_capture: datetime | None = Field(
+        description="This archive's own first capture. Older values come from source "
+        "history or Internet Archive copies"
+    )
     observations: int = Field(description="Values held, counting each version once")
     revised_periods: int = Field(description="Periods with more than one version on record")
     changes_since_first_capture: int = Field(
@@ -96,7 +99,10 @@ class Change(BaseModel):
     title: str
     unit: str | None
     period: str
-    change_type: Literal["new", "revised", "withdrawn"]
+    change_type: Literal["new", "first_held", "revised", "withdrawn"] = Field(
+        description="first_held: a period seen for the first time that the source published in "
+        "an earlier release, which this archive holds no copy of"
+    )
     previous_value: float | None
     previous_published_at: datetime | None = Field(
         description="When the version it is compared with was published. Can be several releases back"

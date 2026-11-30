@@ -47,6 +47,11 @@ def number(value: float | None) -> str:
 def describe(change: dict) -> str:
     if change["change_type"] == "new":
         return f"{change['period']}: first value {number(change['value'])}"
+    if change["change_type"] == "first_held":
+        return (
+            f"{change['period']}: {number(change['value'])}, first held here. Published in an "
+            "earlier release this archive has no copy of"
+        )
     if change["change_type"] == "withdrawn":
         return f"{change['period']}: withdrawn, was {number(change['previous_value'])}"
     held = change["previous_published_at"]
@@ -74,7 +79,9 @@ def render(feed: dict) -> str:
         found = list(group)
         kinds = [c["change_type"] for c in found]
         counts = ", ".join(
-            f"{kinds.count(k)} {k}" for k in ("new", "revised", "withdrawn") if k in kinds
+            f"{kinds.count(k)} {k.replace('_', ' ')}"
+            for k in ("new", "first_held", "revised", "withdrawn")
+            if k in kinds
         )
         lines += [
             f"## {found[0]['title']}",
@@ -84,7 +91,7 @@ def render(feed: dict) -> str:
         ]
         # Revisions and withdrawals first, then the newest periods.
         found.sort(key=lambda c: c["period"], reverse=True)
-        found.sort(key=lambda c: c["change_type"] == "new")
+        found.sort(key=lambda c: c["change_type"] in ("new", "first_held"))
         lines += [f"* {describe(c)}" for c in found[:SHOWN]]
         if len(found) > SHOWN:
             lines.append(f"* and {len(found) - SHOWN} more in the JSON file")

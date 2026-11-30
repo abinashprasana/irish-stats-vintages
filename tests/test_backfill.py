@@ -127,6 +127,8 @@ def test_archived_values_are_served_by_the_api(tmp_path, monkeypatch):
     assert {o["vintage_origin"] for o in answer.json()["observations"]} == {"web_archive"}
     status = next(s for s in client.get("/series").json() if s["series_id"] == "alpha")
     assert status["data_status"] == "archived_since: 2025-01-15"
+    # Archive copies are not this archive's own capture, so they must not start its clock.
+    assert client.get("/health").json()["first_capture"] is None
     history = client.get("/series/alpha/history").json()["vintages"]
     assert [(v["period"], v["value"]) for v in history if v["period"] == "2024-11"] == [
         ("2024-11", 1.0),

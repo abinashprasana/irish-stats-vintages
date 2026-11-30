@@ -30,8 +30,9 @@
     <div class="block reveal">
       <h3>Limits</h3>
       <p>
-        CSO and ECB history starts at the first capture on 29 November 2026, as neither serves
-        past versions. OECD history goes back to 2015 but gives only the month of each edition,
+        Neither the CSO nor the ECB serves past versions. Daily capture began on 29 November
+        2026. Before that, CSO history is only what the Internet Archive happened to save, so it
+        has gaps and covers five tables. OECD history goes back to 2015 but gives only the month of each edition,
         so its values are dated at the month's end. OECD figures can differ from the CSO's own.
         Growth series are computed by this archive inside each edition, so that rebases do not
         count as revisions.

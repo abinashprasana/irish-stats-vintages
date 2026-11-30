@@ -38,4 +38,4 @@ models:
         data_tests:
           - accepted_values:
               arguments:
-                values: [new, revised, withdrawn]
+                values: [new, first_held, revised, withdrawn]
