@@ -9,30 +9,251 @@
 
 **An open archive of Irish economic statistics that keeps every version it can find, so you can ask what was known about a figure on any date.**
 
-[![Website on GitHub Pages](https://img.shields.io/badge/%E2%96%B2%20WEBSITE-GITHUB%20PAGES-0e1311?style=for-the-badge&labelColor=f0532f)](https://abinashprasana.github.io/irish-stats-vintages/)
-[![API on Render](https://img.shields.io/badge/%E2%96%B2%20API-RENDER-0e1311?style=for-the-badge&labelColor=555555)](https://vintage-api-fv9r.onrender.com/docs)
+[![Live website](https://img.shields.io/badge/%E2%96%B6%20LIVE%20WEBSITE-OPEN-0e1311?style=for-the-badge&labelColor=f0532f)](https://abinashprasana.github.io/irish-stats-vintages/)
+[![Live API](https://img.shields.io/badge/%E2%96%B6%20LIVE%20API-DOCS-0e1311?style=for-the-badge&labelColor=46E3B7)](https://vintage-api-fv9r.onrender.com/docs)
 <br/>
 [![CI](https://github.com/abinashprasana/irish-stats-vintages/actions/workflows/ci.yml/badge.svg)](https://github.com/abinashprasana/irish-stats-vintages/actions/workflows/ci.yml)
 [![Daily capture](https://github.com/abinashprasana/irish-stats-vintages/actions/workflows/daily_capture.yml/badge.svg)](https://github.com/abinashprasana/irish-stats-vintages/actions/workflows/daily_capture.yml)
+[![Weekly feed](https://github.com/abinashprasana/irish-stats-vintages/actions/workflows/weekly_feed.yml/badge.svg)](https://github.com/abinashprasana/irish-stats-vintages/actions/workflows/weekly_feed.yml)
+[![Pages](https://github.com/abinashprasana/irish-stats-vintages/actions/workflows/pages.yml/badge.svg)](https://github.com/abinashprasana/irish-stats-vintages/actions/workflows/pages.yml)
 <br/>
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
-[![DuckDB](https://img.shields.io/badge/DuckDB-dbt-FFF000?style=for-the-badge&logo=duckdb&logoColor=black)](https://duckdb.org)
-[![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
+[![uv](https://img.shields.io/badge/uv-packaging-DE5FE9?style=for-the-badge&logo=uv&logoColor=white)](https://docs.astral.sh/uv/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-read%20only-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
+[![DuckDB](https://img.shields.io/badge/DuckDB-2.0-FFF000?style=for-the-badge&logo=duckdb&logoColor=black)](https://duckdb.org)
+[![dbt](https://img.shields.io/badge/dbt-1.12-FF694B?style=for-the-badge&logo=dbt&logoColor=white)](https://www.getdbt.com)
+[![Dagster](https://img.shields.io/badge/Dagster-assets-4F43DD?style=for-the-badge)](https://dagster.io)
+<br/>
 [![Svelte](https://img.shields.io/badge/Svelte-5-FF3E00?style=for-the-badge&logo=svelte&logoColor=white)](https://svelte.dev)
+[![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vite.dev)
+[![GSAP](https://img.shields.io/badge/GSAP-motion-0AE448?style=for-the-badge)](https://gsap.com)
+[![D3](https://img.shields.io/badge/D3-charts-F9A03C?style=for-the-badge)](https://d3js.org)
+[![Docker](https://img.shields.io/badge/Docker-one%20command-2496ED?style=for-the-badge&logo=docker&logoColor=white)](docker-compose.yml)
+[![Render](https://img.shields.io/badge/Render-free%20plan-46E3B7?style=for-the-badge&logo=render&logoColor=black)](render.yaml)
+<br/>
+[![CSO](https://img.shields.io/badge/data-CSO%20Ireland-169B62?style=flat-square)](https://data.cso.ie)
+[![ECB](https://img.shields.io/badge/data-ECB-003299?style=flat-square)](https://data.ecb.europa.eu)
+[![OECD](https://img.shields.io/badge/data-OECD-0B3C6B?style=flat-square)](https://data-explorer.oecd.org)
+[![Internet Archive](https://img.shields.io/badge/data-Internet%20Archive-555555?style=flat-square&logo=internetarchive&logoColor=white)](https://web.archive.org)
+[![Tests](https://img.shields.io/badge/tests-70%20Python%20%C2%B7%208%20web%20%C2%B7%2031%20dbt-2ea44f?style=flat-square)](tests/)
+[![Last commit](https://img.shields.io/github/last-commit/abinashprasana/irish-stats-vintages?style=flat-square&label=last%20capture%20or%20change)](https://github.com/abinashprasana/irish-stats-vintages/commits/main)
+
+<br/>
+
+*Two dates on every number · nothing overwritten · free tiers only*
 
 </div>
 
+<!-- A short screen recording of the website can go here later. -->
+
 ---
 
-## 📖 What this is
+## 📖 The problem
 
-In April 2017 the OECD's figures said Irish GDP grew 2.5% in the last quarter of 2016. Today the same quarter reads 10.8%. It has been revised 44 times. If you download the data now, you only get 10.8%, and the number people were actually working with back then is gone.
+In April 2017 the OECD's figures said Irish GDP grew **2.46%** in the last quarter of 2016. Today the same quarter reads **10.77%**. Over the years it has taken **45 different values**. Download the data now and you only get the last one, and the number people were actually working with in 2017 is gone.
 
-Vintage keeps those older numbers. Every value is stored with two dates: the period it describes, and the day it became known. That lets you ask what was known about a series on any date, see how far first releases tend to move, and read a weekly list of what the sources changed.
+```mermaid
+xychart-beta
+    title "Irish GDP growth in Q4 2016, as published in each edition (%)"
+    x-axis ["Apr 2017", "Oct 2017", "Oct 2018", "Oct 2019", "Mar 2021", "Dec 2021", "Dec 2022", "Dec 2023", "Oct 2024", "Dec 2025", "Sep 2026"]
+    y-axis "% change on previous quarter" 0 --> 16
+    line [2.46, 5.82, 10.03, 11.17, 14.53, 11.78, 10.88, 10.91, 9.57, 9.42, 10.77]
+```
 
-It covers 11 Irish series, from consumer prices and unemployment to GDP, exports and retail sales. New versions are captured every day, and a weekly summary of changes is written to [feed/](feed/).
+<sub>Real values from the OECD's revisions database, a selection of the 45 editions. The peak, 14.53%, was the March 2021 edition.</sub>
 
-Keeping old versions of data isn't a new idea. The St. Louis Fed's ALFRED archive and the ECB's Real Time Database do it, and Croushore and Stark described the method. What Vintage adds is an open, automated record for Irish series, a measure of how far first releases move, and that weekly feed.
+**Vintage keeps every one of those versions.** Each value is stored with two dates, so you can ask what was known on any day, see how far first releases usually move, and get a weekly list of what the sources changed.
+
+> 🔎 Keeping old versions isn't a new idea: the St. Louis Fed's ALFRED, the ECB's Real Time Database and Croushore and Stark's work all do it. What Vintage adds is an open, automated record for Irish series, a measure of how far first releases move, and a weekly feed of changes.
+
+---
+
+## 🌐 Try it
+
+| | Where | What you can do |
+|:--:|:--|:--|
+| 🖥️ | **[Website](https://abinashprasana.github.io/irish-stats-vintages/)** | Drag a date slider back through time and watch each chart redraw with only what had been published by then. See the biggest revision on record and how much first figures usually move. |
+| 🔌 | **[API](https://vintage-api-fv9r.onrender.com/docs)** | Ask the same questions yourself. No key, read only. |
+| 📰 | **[Weekly feed](feed/)** | A JSON and Markdown summary of what the sources changed each week. |
+
+<sub>💤 The API runs on a free server that sleeps when nobody uses it, so the first visit after a quiet spell can take about a minute.</sub>
+
+---
+
+## ⚡ In numbers
+
+<div align="center">
+
+| 📈 Series | 🗂️ Versions held | ✏️ Periods revised | 🏛️ Archived copies | 📏 Revision bands | 🔌 Endpoints |
+|:---:|:---:|:---:|:---:|:---:|:---:|
+| **11** | **7,465** | **722** | **21** | **5** | **8** |
+
+</div>
+
+<sub>On 30 November 2026. These grow as the daily capture finds new versions.</sub>
+
+---
+
+## ⏱️ Two dates on every number
+
+Every value carries the **period** it describes and the day it became **known**. A made up example shows why both matter:
+
+<div align="center">
+
+| Known on ↓ · Period → | Jan | Feb | Mar |
+|:--|:--:|:--:|:--:|
+| **5 Jan** | 1.0 | · | · |
+| **12 Jan** | 1.5 ✏️ | 10 | · |
+| **19 Jan** | 1.0 ↩️ | 12 ✏️ | 20 |
+
+<sub>Example, not real data.</sub>
+
+</div>
+
+Read across a row to see what was known that day. Read down a column to see one figure's history. January was revised and then changed back, and that return gets its own row too, because a database that kept only distinct values would give the wrong answer for 19 January.
+
+Here's the real thing. Asking the API what was known on 1 May 2017 returns the first published value (the answer below is trimmed to that one period):
+
+```bash
+curl "https://vintage-api-fv9r.onrender.com/series/oecd_gdp_growth/asof?date=2017-05-01"
+```
+
+```json
+{
+  "period": "2016-Q4",
+  "value": 2.46,
+  "published_at": "2017-04-30T23:59:59Z",
+  "vintage_origin": "source_history"
+}
+```
+
+---
+
+## 🕰️ Where the old versions come from
+
+Most sources only publish their latest figures, so the history has to come from somewhere else. It comes from three places, and every value says which one.
+
+```mermaid
+timeline
+    title Three sources of history
+    2015 : 🌍 OECD editions
+         : every monthly edition from here on
+    2020 : 🏛️ Internet Archive
+         : first saved copy of a CSO table, November
+    2026 : 👁️ Daily capture
+         : this archive starts watching, 29 November
+```
+
+```mermaid
+pie showData
+    title Where the 7,465 versions came from
+    "OECD editions" : 4582
+    "Internet Archive copies" : 1661
+    "Daily capture" : 1222
+```
+
+| | Source | What it gives |
+|:--:|:--|:--|
+| 🌍 | **OECD** (`source_history`) | Every monthly edition of its Main Economic Indicators. Three Irish series, back to 2015. These are the OECD's republished figures, so they can differ a little from the CSO's own. |
+| 🏛️ | **Internet Archive** (`web_archive`) | Old answers from the CSO's API that the Wayback Machine happened to save. 21 copies fill in history for five CSO tables, each with the CSO's own release time. |
+| 👁️ | **Daily capture** (`observed`) | Everything from the CSO and the ECB, every day since 29 November 2026. The ECB also says when each current value took effect, which shows its Irish inflation figures haven't been revised since release. |
+
+The plan was to load the ECB's past versions too. A check on 29 November 2026 asked for history on 54 Irish series and two euro area ones, and not one request returned an older value. Why is unverified; the results are in [docs/GATE_RESULTS.md](docs/GATE_RESULTS.md).
+
+---
+
+## 🧠 How it works
+
+```mermaid
+flowchart LR
+    classDef src   fill:#0f766e,color:#fff,stroke:#115e59
+    classDef flow  fill:#1d4ed8,color:#fff,stroke:#1e40af
+    classDef store fill:#334155,color:#fff,stroke:#1e293b
+    classDef out   fill:#c2410c,color:#fff,stroke:#9a3412
+
+    CSO["☘️ CSO PxStat<br/>tables that changed"]:::src
+    ECB["🇪🇺 ECB Data Portal<br/>Irish HICP"]:::src
+    OECD["🌍 OECD<br/>every edition"]:::src
+    IA["🏛️ Internet Archive<br/>loaded once"]:::src
+
+    subgraph RUN["⏰ GitHub Actions, daily at 12:30 UTC"]
+        direction LR
+        CAP["📥 Capture<br/>1 request per second per host"]:::flow
+        RAW[("🧾 Raw answers<br/>gzip · SHA-256")]:::store
+        ING["🔍 Parse and check<br/>pandera schemas"]:::flow
+        OBS[("🗂️ Append only Parquet<br/>period · known on")]:::store
+        DBT["🧱 dbt in DuckDB<br/>as-of · revisions · diffs"]:::flow
+        CAP --> RAW --> ING --> OBS --> DBT
+    end
+
+    API["🔌 API<br/>FastAPI on Render"]:::out
+    WEB["🖥️ Website<br/>Svelte on GitHub Pages"]:::out
+    FEED["📰 Weekly feed"]:::out
+
+    CSO --> CAP
+    ECB --> CAP
+    OECD --> CAP
+    IA -.-> ING
+    DBT --> API --> WEB
+    DBT --> FEED
+```
+
+And here is one day in the life of the archive:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant GA as ⏰ GitHub Actions
+    participant S as ☘️🇪🇺🌍 Sources
+    participant R as 📦 This repository
+    participant API as 🔌 Render API
+    participant V as 🖥️ Visitor
+
+    GA->>S: What changed since yesterday?
+    S-->>GA: Changed tables and series
+    GA->>GA: Keep the raw answer, add a row only where a value differs
+    GA->>R: Commit the new data, signed by the owner
+    R-->>API: The commit triggers a rebuild
+    V->>API: What was known on 1 May 2017?
+    API-->>V: Only what had been published by then
+```
+
+A value is dated by the source's own timestamp where that can be trusted, and never later than the moment this archive saw it. If a source quietly changes a number without updating its timestamp, the new value is dated when it was seen instead. Dagster describes the steps, but nothing runs a Dagster server; GitHub Actions starts the job once a day. The full rules are in [docs/DESIGN.md](docs/DESIGN.md).
+
+---
+
+## 🖥️ The website
+
+A Svelte site in [web/](web/), styled like a darkroom: a figure published and then revised is like a photograph printed again, so older versions show faintly behind the newest.
+
+| | Section | What it shows |
+|:--:|:--|:--|
+| 🏠 | **Hero** | The eight latest figures as small charts, and the archive's totals |
+| ⏱️ | **Two clocks** | The made up example above, built up step by step as you scroll |
+| 🔦 | **Biggest revision** | For each OECD series, the period that moved most, through every edition |
+| 🎚️ | **Time machine** | Pick a series, drag the date, and the chart redraws as it was known then |
+| 📏 | **Revisions** | How far first releases move for each series, or how many periods it still needs |
+| 📰 | **This week** | What the sources published in the last seven days, and retired series |
+| 📚 | **Method** | How the archive is kept, its limits and its sources |
+
+Every number on the page comes from the API. It works at phone width, under reduced motion (add `?motion=reduced`), and with privacy blockers like Brave Shields.
+
+---
+
+## 🔌 API
+
+| Request | Answer |
+|:--|:--|
+| `GET /series` | Every series and how far back its record goes |
+| `GET /series/{id}/asof?date=2017-05-01` | What was known at the end of that day, UTC |
+| `GET /series/{id}/vintages?period=2016-Q4` | Every version of one period |
+| `GET /series/{id}/history` | Every version of a series at once, for the date slider |
+| `GET /series/{id}/revisions` | How first releases compare with today's values, with a band once there's enough history |
+| `GET /feed/changes?since=2026-11-23` | What the sources published since that date |
+| `GET /health` | Whether the database can be read and when each source was last asked |
+| `GET /summary` | The same answer for the website, because privacy blockers stop pages calling `/health` |
+
+Answers are cached for an hour, and only the website may read them from another site. Try them all in the **[interactive docs](https://vintage-api-fv9r.onrender.com/docs)**.
 
 <details>
 <summary><b>📈 The 11 series</b></summary>
@@ -49,87 +270,77 @@ Keeping old versions of data isn't a new idea. The St. Louis Fed's ALFRED archiv
 | 🚢 | Total merchandise exports | CSO `TSM01` | level |
 | 🛍️ | Retail sales volume | CSO `RSM08` | level |
 | 💶 | Ireland HICP, annual rate | ECB, compiled by Eurostat | level |
-| 🌍 | Unemployment rate | OECD revisions database | level |
-| 🌍 | GDP volume | OECD revisions database | growth on the previous quarter |
-| 🌍 | Retail trade volume | OECD revisions database | growth on the previous month |
+| 🌍 | Unemployment rate | OECD | level |
+| 🌍 | GDP volume | OECD | growth on the previous quarter |
+| 🌍 | Retail trade volume | OECD | growth on the previous month |
 
-The OECD's GDP and retail levels get rebased now and then, which moves every period at once and would look like a mass revision. Comparing growth, worked out inside each edition, cancels that out. Two more series are listed but no longer captured: the CSO's old price table `CPM01`, which stopped updating, and the ECB's `ICP` inflation series, which the ECB replaced with `HICP` in February 2026. The reasons for each choice are in [config/series.yaml](config/series.yaml).
+The OECD's GDP and retail levels get rebased now and then, which moves every period at once and would look like a mass revision. Comparing growth, worked out inside each edition, cancels that out. Two more series are listed but no longer captured: the CSO's old price table `CPM01`, which stopped updating, and the ECB's `ICP` series, replaced by `HICP` in February 2026. The reasons for each choice are in [config/series.yaml](config/series.yaml).
 
 </details>
 
-## 🌐 Try it
+---
 
-**[The website](https://abinashprasana.github.io/irish-stats-vintages/)** has a time machine: pick a series, drag the date back, and the chart redraws with only what had been published by then. It also shows the biggest revision on record and how much first figures usually move.
+## 🛡️ How the numbers stay honest
 
-**[The API](https://vintage-api-fv9r.onrender.com/docs)** gives the same answers to anyone, with no key. It runs on a free server that sleeps when nobody uses it, so the first visit can take about a minute.
+<details>
+<summary><b>🧾 Nothing is ever overwritten</b></summary>
 
-## ⚡ In numbers
+<br/>
 
-<div align="center">
+Raw answers are kept gzipped and named by their SHA-256 hash. Values go into append only Parquet files that are never rewritten, and a row is added only when a value differs from the last one held. The database is rebuilt from those files, so it can always be recreated from scratch.
 
-| 📈 Series | 🗂️ Versions held | ✏️ Periods revised | 🏛️ Archived copies | 📏 Revision bands |
-|:---:|:---:|:---:|:---:|:---:|
-| **11** | **7,465** | **722** | **21** | **5** |
+</details>
 
-</div>
+<details>
+<summary><b>📏 Revisions only count real first releases</b></summary>
 
-<sub>On 30 November 2026. The counts grow as the daily capture finds new versions.</sub>
+<br/>
 
-## 🕰️ Where the old versions come from
+A period counts only if its first release is on record and the source has published again since. A first value counts as a first release only if it was the newest period in that release; one rule covers daily captures, archive copies, ECB dates and OECD editions. A band appears once 8 periods qualify. The bands were checked against an independent recalculation from the raw files.
 
-The hard part is that most sources only publish their latest figures. So the history comes from three places, and every value says which one:
+</details>
 
-- 🌍 **The OECD** keeps every monthly edition of its Main Economic Indicators. Three Irish series come from there, going back to 2015. These are the OECD's republished figures, so they can differ a little from the CSO's own.
-- 🏛️ **The Internet Archive** happened to save some old answers from the CSO's API. 21 of those copies, going back to November 2020, fill in history for five CSO tables.
-- 👁️ **This archive's own daily capture** since 29 November 2026, for everything from the CSO and the European Central Bank. The ECB does say when each current value took effect, which shows its Irish inflation figures haven't been revised since release.
+<details>
+<summary><b>🔒 The API can only read</b></summary>
 
-The plan was to load the ECB's past versions too. On 29 November 2026 a check asked for history on 54 Irish series and two euro area ones, and not one request returned an older value. Why is unverified. The results are in [docs/GATE_RESULTS.md](docs/GATE_RESULTS.md).
+<br/>
 
-## 🧠 How it works
+Every query is parameterised, series ids and dates are checked before anything runs, errors never show internals, and responses carry `nosniff` and `no-referrer` headers. A review sent about 400 hostile and edge case requests at it with no server error, and found no known vulnerability in any Python or npm dependency.
 
-```mermaid
-flowchart LR
-    classDef src   fill:#0f766e,color:#fff,stroke:#115e59
-    classDef flow  fill:#1d4ed8,color:#fff,stroke:#1e40af
-    classDef out   fill:#c2410c,color:#fff,stroke:#9a3412
+</details>
 
-    CSO["☘️ CSO"]:::src
-    ECB["🇪🇺 ECB"]:::src
-    OECD["🌍 OECD"]:::src
-    CAP["📥 Daily capture<br/>GitHub Actions"]:::flow
-    STORE["🗂️ Every version kept<br/>never overwritten"]:::flow
-    DBT["🧱 dbt and DuckDB<br/>as-of answers, revisions"]:::flow
-    API["🔌 API on Render"]:::out
-    WEB["🖥️ Website"]:::out
+<details>
+<summary><b>✅ Answers agree with each other</b></summary>
 
-    CSO --> CAP
-    ECB --> CAP
-    OECD --> CAP
-    CAP --> STORE --> DBT --> API --> WEB
-```
+<br/>
 
-Once a day, GitHub Actions asks each source what changed and saves the raw answers. A new row is added only when a value differs from the last one held, and nothing is ever overwritten. dbt then builds the database the API reads. Each daily commit rebuilds the API on Render, so the website always shows the latest versions.
+The as-of rule is written once, as a DuckDB table macro, and the database models, the API and the property tests all call it. A check rebuilt 233 as-of answers from each series' full history and compared them with the API: no mismatches.
 
-A value is dated by the source's own timestamp where that can be trusted, and never later than the moment this archive saw it. If a source quietly changes a number without updating its timestamp, the new value is dated when it was seen instead. The full rules are in [docs/DESIGN.md](docs/DESIGN.md).
+</details>
 
-## 🔌 API
+<details>
+<summary><b>🧪 Tests</b></summary>
 
-| Request | Answer |
-|:--|:--|
-| `GET /series` | Every series and how far back its record goes |
-| `GET /series/{id}/asof?date=2020-06-30` | What was known at the end of that day |
-| `GET /series/{id}/vintages?period=2026-09` | Every version of one period |
-| `GET /series/{id}/revisions` | How first releases compare with today's values |
-| `GET /feed/changes?since=2026-11-23` | What the sources published since that date |
+<br/>
 
-`/series/{id}/history` returns every version of a series at once, for the website's date slider. `/health` reports whether the database can be read and when each source was last asked, and `/summary` gives the same answer for the website, because privacy blockers such as Brave Shields stop pages calling `/health`. Answers are cached for an hour, and only the website may read them from another site. The full list is in the [API docs](https://vintage-api-fv9r.onrender.com/docs).
+| Layer | What it covers | Count |
+|:--|:--|--:|
+| 🐍 Python (pytest, Hypothesis) | Capture, parsing of JSON-stat and SDMX, the dating rules, the as-of query as property tests, OECD editions, archive loading, every endpoint, CORS and headers | **70** |
+| 🧱 dbt | Not null, unique and accepted values on the models and sources | **31** |
+| 🧩 Web (Vitest) | Number, period and unit formatting, and day counting | **8** |
+
+CI runs them all, plus lint and a production build of the site, on every push. No test calls a live source.
+
+</details>
+
+---
 
 ## ⚠️ Limits
 
-- Consumer prices, CSO unemployment and Irish inflation have no archived copies, so their history only starts on 29 November 2026. A revision can't be seen until the source publishes one after that.
+- Consumer prices, CSO unemployment and Irish inflation have no archived copies, so their history starts on 29 November 2026. A revision can't be seen until the source publishes one after that.
 - The Internet Archive copies have gaps between them, so for those tables some first releases are unknown.
 - The OECD gives only the month of each edition, so its values are dated at the end of that month. They may look known slightly later than they were, never earlier.
-- A revision band needs 8 periods whose first release is on record. That number is a judgement call, not a statistical rule.
+- A revision band needs 8 qualifying periods. That number is a judgement call, not a statistical rule.
 - GDP and domestic demand levels are re-referenced every year, which moves every quarter at once, so no revisions are given for them.
 
 <details>
@@ -152,8 +363,8 @@ A value is dated by the source's own timestamp where that can be trusted, and ne
 
 | | Item | State |
 |:--:|:--|:--|
-| ✅ | Tests (70 Python, 8 web, 31 dbt checks) | Pass locally and on GitHub on every push |
-| ✅ | Website and API | Live since 30 November 2026 and tested end to end in a browser |
+| ✅ | Tests | Pass locally and on GitHub on every push |
+| ✅ | Website and API | Live since 30 November 2026, tested end to end in a browser |
 | ✅ | Daily capture | First run passed on GitHub on 30 November 2026, started by hand |
 | ✅ | Weekly feed | Ran on its schedule on 30 November 2026 |
 | ✅ | Revision bands | Match an independent recalculation from the raw files |
@@ -163,13 +374,15 @@ A value is dated by the source's own timestamp where that can be trusted, and ne
 
 </details>
 
+---
+
 ## ⚙️ Run it locally
 
 ```bash
 docker compose up --build
 ```
 
-That builds the database from the data in this repository and serves the API at http://localhost:8000/docs. If port 8000 is taken, set `VINTAGE_PORT` first. The website lives in [web/](web/), and [docs/](docs/) has the design notes and source details.
+That builds the database from the data in this repository and serves the API at http://localhost:8000/docs. If port 8000 is taken, set `VINTAGE_PORT` first.
 
 <details>
 <summary><b>Without Docker, the website, tests and a fresh capture</b></summary>
@@ -194,7 +407,7 @@ echo VITE_API_URL=http://127.0.0.1:8770 > .env.local
 npm run dev
 ```
 
-Tests: `uv run pytest`, `uv run ruff check .` and, in `web/`, `npm test`. Add `?motion=reduced` to the site's address to see it without animation.
+Tests: `uv run pytest`, `uv run ruff check .` and, in `web/`, `npm test`.
 
 To capture new data the way the daily workflow does, set `CONTACT` to a web address or email the sources can reach you at, then:
 
@@ -205,7 +418,39 @@ uv run dagster asset materialize -f orchestration/definitions.py --select "raw_c
 
 </details>
 
-## 📚 Sources
+<details>
+<summary><b>📁 Project structure</b></summary>
+
+<br/>
+
+```
+irish-stats-vintages/
+├── 🐍 src/vintage/
+│   ├── 🌐 sources/        CSO, ECB and OECD clients
+│   ├── 🔍 parse/          JSON-stat 1.0 and 2.0, SDMX CSV, OECD editions
+│   ├── 🗂️ store/          raw answers, append only values, schemas
+│   ├── 🔌 api/            the FastAPI app
+│   ├── 📰 feed/           the weekly feed
+│   ├── 📥 capture.py      one capture of every source
+│   ├── 🧮 ingest.py       raw answers into values
+│   └── 🏛️ backfill.py     Internet Archive copies, run once
+├── 🧱 dbt/models/         staging, versions, as-of, revisions, diffs, catalogue
+├── ⏰ orchestration/      Dagster assets, run from GitHub Actions
+├── 🖥️ web/                the Svelte website
+├── 🗃️ data/               raw answers, values, run records
+├── 📰 feed/               weekly feeds
+├── ⚙️ config/             series and revision settings
+├── 🧪 tests/              unit, property and API tests
+├── 📚 docs/               design, data sources, gate results, roadmap, brand
+├── 🐳 Dockerfile          the API image
+└── 🚀 render.yaml         the free Render service
+```
+
+</details>
+
+---
+
+## 📚 Sources and licences
 
 - ☘️ **Central Statistics Office, Ireland.** Source: CSO, https://data.cso.ie. The CSO states that statistical information on its website is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The licence of each individual table is unverified beyond that.
 - 🇪🇺 **European Central Bank.** Source: ECB statistics. The Irish inflation series is compiled by Eurostat and fetched from the ECB Data Portal. Source: Eurostat.
@@ -214,7 +459,7 @@ uv run dagster asset materialize -f orchestration/definitions.py --select "raw_c
 
 Published values are never changed. This project picks the series, writes periods in one format and records when each value was seen. The two OECD growth series are worked out by this archive from the published levels. No source endorses this project. Full details are in [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md).
 
-No licence has been chosen for the code yet. Forecasting and backtests, which would read only what was known on the date they pretend to run, are possible next steps but not built ([docs/ROADMAP.md](docs/ROADMAP.md)).
+No licence has been chosen for the code yet. Forecasting and backtests that only see what was known on the date they pretend to run are possible next steps, not built yet ([docs/ROADMAP.md](docs/ROADMAP.md)).
 
 ---
 
