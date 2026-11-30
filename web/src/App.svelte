@@ -38,7 +38,7 @@
   </div>
 </nav>
 
-{#if connection.waking}
+{#if connection.waiting > 0}
   <p class="status" role="status">
     The archive is waking up. Its free server sleeps when nobody is using it and takes about a
     minute to start.

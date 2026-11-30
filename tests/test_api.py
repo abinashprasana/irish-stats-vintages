@@ -70,6 +70,13 @@ def test_history_lists_every_vintage_in_order(client):
     assert client.get("/series/nope/history").status_code == 404
 
 
+def test_large_answers_are_compressed(client):
+    response = client.get("/openapi.json", headers={"Accept-Encoding": "gzip"})
+    assert response.headers["content-encoding"] == "gzip"
+    small = client.get("/health", headers={"Accept-Encoding": "gzip"})
+    assert "content-encoding" not in small.headers
+
+
 def test_only_the_listed_site_may_read_answers(client):
     allowed = client.get("/series", headers={"Origin": "http://localhost:5173"})
     assert allowed.headers["access-control-allow-origin"] == "http://localhost:5173"

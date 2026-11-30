@@ -2,7 +2,9 @@
 // so requests retry and the page shows that the archive is waking.
 const BASE = (import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000").replace(/\/$/, "");
 
-export const connection = $state({ waking: false, failed: null });
+// `waiting` counts requests that are slow or retrying. A counter, not a flag, so a quick answer
+// from the browser cache cannot hide one that is still waiting for the server.
+export const connection = $state({ waiting: 0, failed: null });
 
 export const docsUrl = `${BASE}/docs`;
 
@@ -11,30 +13,39 @@ const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const retryable = (status) => status === 502 || status === 503 || status === 504;
 
 async function load(path, attempts, wait) {
-  for (let attempt = 1; ; attempt++) {
-    const slow = setTimeout(() => (connection.waking = true), 2500);
-    try {
-      const response = await fetch(BASE + path, { signal: AbortSignal.timeout(30_000) });
-      if (response.ok) {
-        connection.waking = false;
-        connection.failed = null;
-        return await response.json();
-      }
-      const body = await response.json().catch(() => ({}));
-      if (!retryable(response.status) || attempt === attempts) {
-        throw new Error(body.detail ?? `The archive answered ${response.status}.`);
-      }
-    } catch (error) {
-      if (attempt === attempts || error.name === "Error") {
-        connection.waking = false;
-        connection.failed = error.message ?? "The archive could not be reached.";
-        throw error;
-      }
-      connection.waking = true;
-    } finally {
-      clearTimeout(slow);
+  let counted = false;
+  const startWaiting = () => {
+    if (!counted) {
+      counted = true;
+      connection.waiting++;
     }
-    await pause(wait);
+  };
+  const slow = setTimeout(startWaiting, 2500);
+  try {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const response = await fetch(BASE + path, { signal: AbortSignal.timeout(30_000) });
+        if (response.ok) {
+          connection.failed = null;
+          return await response.json();
+        }
+        const body = await response.json().catch(() => ({}));
+        if (!retryable(response.status) || attempt === attempts) {
+          throw new Error(body.detail ?? `The archive answered ${response.status}.`);
+        }
+      } catch (error) {
+        // An Error here is an answer the server gave on purpose, so it is not retried.
+        if (attempt === attempts || error.name === "Error") {
+          connection.failed = error.message ?? "The archive could not be reached.";
+          throw error;
+        }
+      }
+      startWaiting();
+      await pause(wait);
+    }
+  } finally {
+    clearTimeout(slow);
+    if (counted) connection.waiting--;
   }
 }
 
