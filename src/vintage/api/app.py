@@ -39,7 +39,7 @@ app.add_middleware(GZipMiddleware, minimum_size=1024)
 @app.middleware("http")
 async def cache_headers(request: Request, call_next):
     response = await call_next(request)
-    fresh = request.url.path == "/health" or response.status_code != 200
+    fresh = request.url.path in ("/health", "/summary") or response.status_code != 200
     # Data changes at most once a day, so an hour is a safe time to reuse an answer.
     response.headers["Cache-Control"] = "no-store" if fresh else "public, max-age=3600"
     response.headers["X-Content-Type-Options"] = "nosniff"
@@ -62,6 +62,9 @@ def find(series_id: str) -> dict:
 
 
 @app.get("/health", response_model=models.Health)
+# The same answer for the website. Privacy blockers such as Brave Shields stop a page from
+# calling another site's /health.
+@app.get("/summary", response_model=models.Health)
 def health():
     [row] = db.query(
         "select (select count(*) from mart_series_catalogue) as series, "

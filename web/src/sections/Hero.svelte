@@ -13,7 +13,7 @@
 
   let health = $state(null);
   let prints = $state({});
-  get("/health").then((h) => (health = h));
+  get("/summary").then((h) => (health = h));
 
   $effect(() => {
     for (const s of series) {

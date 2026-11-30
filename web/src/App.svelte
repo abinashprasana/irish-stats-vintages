@@ -14,7 +14,7 @@
   let health = $state(null);
   let replays = $state(0);
   get("/series").then((all) => (catalogue = all));
-  get("/health").then((h) => (health = h));
+  get("/summary").then((h) => (health = h));
 
   // Series whose source supplies its own past versions come first: they have revisions to show.
   const active = $derived(

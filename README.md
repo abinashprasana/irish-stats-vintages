@@ -107,6 +107,7 @@ uv run ruff check .
 | Request | Answer |
 |---|---|
 | `GET /health` | Whether the database can be read, and when a source was last asked |
+| `GET /summary` | The same answer, for the website: privacy blockers such as Brave Shields stop pages calling `/health` |
 | `GET /series` | Every series with its status and how far back its record goes |
 | `GET /series/{id}/asof?date=2026-11-29` | What was known at the end of that day, UTC |
 | `GET /series/{id}/vintages?period=2026-09` | Every value held for one period |

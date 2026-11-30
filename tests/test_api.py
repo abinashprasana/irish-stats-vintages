@@ -95,6 +95,8 @@ def test_hostile_series_ids_are_refused_before_the_database(client):
 def test_health_and_catalogue(client):
     assert client.get("/health").json()["status"] == "ok"
     assert client.get("/health").headers["cache-control"] == "no-store"
+    assert client.get("/summary").json() == client.get("/health").json()
+    assert client.get("/summary").headers["cache-control"] == "no-store"
     response = client.get("/series")
     assert response.headers["cache-control"] == "public, max-age=3600"
     entries = {s["series_id"]: s for s in response.json()}
