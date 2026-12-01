@@ -42,7 +42,7 @@
 
 <br/>
 
-*Two dates on every number · nothing overwritten · free tiers only*
+*Two dates on every number · Nothing overwritten · Free tiers only*
 
 </div>
 
@@ -70,9 +70,9 @@ https://github.com/user-attachments/assets/a8a0e4dc-8c90-458e-b334-aef93dae19df
 
 </div>
 
-Under 4 minutes, a walk through the live site, API and GitHub, recorded as it runs:
+A walk through the live site, API and GitHub in under 4 minutes, recorded as it runs:
 
-**the problem** · **two dates on every number** · **the biggest revision on record** · **the time machine**, dragged back to 31 January 2017 · **how far first figures move** · **what changed this week** · **the API** answering *"what was known on 1 May 2017?"* · **GitHub Actions** capturing the sources every day
+**The problem** · **Two dates on every number** · **The biggest revision on record** · **The time machine**, dragged back to 31 January 2017 · **How far first figures move** · **What changed this week** · **The API** answering *"what was known on 1 May 2017?"* · **GitHub Actions** capturing the sources every day
 
 ---
 
@@ -88,7 +88,7 @@ xychart-beta
     line [2.46, 5.82, 10.03, 11.17, 14.53, 11.78, 10.88, 10.91, 9.57, 9.42, 10.77]
 ```
 
-<sub>Real values from the OECD's revisions database, a selection of the 45 editions. The peak, 14.53%, was the March 2021 edition.</sub>
+<sub>Real values from the OECD's revisions database: 11 of the 45 values it has taken, one per year or so. The peak, 14.53%, was the March 2021 edition.</sub>
 
 **Vintage keeps every one of those versions.** Each value is stored with two dates, so you can ask what was known on any day, see how far first releases usually move, and get a weekly list of what the sources changed.
 
@@ -124,7 +124,7 @@ xychart-beta
 
 ## ⏱️ Two dates on every number
 
-Every value carries the **period** it describes and the day it became **known**. A made up example shows why both matter:
+Every value carries the **period** it describes and the day it became **known**. A made-up example shows why both matter:
 
 <div align="center">
 
@@ -187,7 +187,7 @@ pie showData
 | 🏛️ | **Internet Archive** (`web_archive`) | Old answers from the CSO's API that the Wayback Machine happened to save. 21 copies fill in history for five CSO tables, each with the CSO's own release time. |
 | 👁️ | **Daily capture** (`observed`) | Everything from the CSO and the ECB, every day since 29 November 2026. The ECB also says when each current value took effect, which shows its Irish inflation figures haven't been revised since release. |
 
-The plan was to load the ECB's past versions too. A check on 29 November 2026 asked for history on 54 Irish series and two euro area ones, and not one request returned an older value. Why is unverified; the results are in [docs/GATE_RESULTS.md](docs/GATE_RESULTS.md).
+The plan was to load the ECB's past versions too. A check on 29 November 2026 asked for history on 54 Irish series and two euro area ones, and not one request returned an older value. The reason is unverified. The results are in [docs/GATE_RESULTS.md](docs/GATE_RESULTS.md).
 
 ---
 
@@ -210,7 +210,7 @@ flowchart LR
         CAP["📥 Capture<br/>1 request per second per host"]:::flow
         RAW[("🧾 Raw answers<br/>gzip · SHA-256")]:::store
         ING["🔍 Parse and check<br/>pandera schemas"]:::flow
-        OBS[("🗂️ Append only Parquet<br/>period · known on")]:::store
+        OBS[("🗂️ Append-only Parquet<br/>period · known on")]:::store
         DBT["🧱 dbt in DuckDB<br/>as-of · revisions · diffs"]:::flow
         CAP --> RAW --> ING --> OBS --> DBT
     end
@@ -298,7 +298,7 @@ The OECD's GDP and retail levels get rebased now and then, which moves every per
 
 <br/>
 
-Raw answers are kept gzipped and named by their SHA-256 hash. Values go into append only Parquet files that are never rewritten, and a row is added only when a value differs from the last one held. The database is rebuilt from those files, so it can always be recreated from scratch.
+Raw answers are kept gzipped and named by their SHA-256 hash. Values go into append-only Parquet files that are never rewritten, and a row is added only when a value differs from the last one held. The database is rebuilt from those files, so it can always be recreated from scratch.
 
 </details>
 
@@ -307,7 +307,7 @@ Raw answers are kept gzipped and named by their SHA-256 hash. Values go into app
 
 <br/>
 
-A period counts only if its first release is on record and the source has published again since. A first value counts as a first release only if it was the newest period in that release; one rule covers daily captures, archive copies, ECB dates and OECD editions. A band appears once 8 periods qualify. The bands were checked against an independent recalculation from the raw files.
+A period counts only if its first release is on record and the source has published again since. A period's first value counts as its first release only if that period was the newest one in the release. One rule covers daily captures, archive copies, ECB dates and OECD editions. A band appears once 8 periods qualify. The bands were checked against an independent recalculation from the raw files.
 
 </details>
 
@@ -316,7 +316,7 @@ A period counts only if its first release is on record and the source has publis
 
 <br/>
 
-Every query is parameterised, series ids and dates are checked before anything runs, errors never show internals, and responses carry `nosniff` and `no-referrer` headers. A review sent about 400 hostile and edge case requests at it with no server error, and found no known vulnerability in any Python or npm dependency.
+Every query is parameterised, series ids and dates are checked before anything runs, errors never show internals, and responses carry `nosniff` and `no-referrer` headers. A review sent about 400 hostile and edge-case requests at it with no server error, and found no known vulnerability in any Python or npm dependency.
 
 </details>
 
@@ -337,7 +337,7 @@ The as-of rule is written once, as a DuckDB table macro, and the database models
 | Layer | What it covers | Count |
 |:--|:--|--:|
 | 🐍 Python (pytest, Hypothesis) | Capture, parsing of JSON-stat and SDMX, the dating rules, the as-of query as property tests, OECD editions, archive loading, every endpoint, CORS and headers | **70** |
-| 🧱 dbt | Not null, unique and accepted values on the models and sources | **31** |
+| 🧱 dbt | Checks that values are present, unique and from the allowed list, on the models and sources | **31** |
 | 🧩 Web (Vitest) | Number, period and unit formatting, and day counting | **8** |
 
 CI runs them all, plus lint and a production build of the site, on every push. No test calls a live source.
@@ -348,7 +348,7 @@ CI runs them all, plus lint and a production build of the site, on every push. N
 
 ## ⚠️ Limits
 
-- Consumer prices, CSO unemployment and Irish inflation have no archived copies, so their history starts on 29 November 2026. A revision can't be seen until the source publishes one after that.
+- Consumer prices and Irish inflation have no archived copies, and the one copy of CSO unemployment is from the same release as the first capture, so their history starts on 29 November 2026. A revision can't be seen until the source publishes one after that.
 - The Internet Archive copies have gaps between them, so for those tables some first releases are unknown.
 - The OECD gives only the month of each edition, so its values are dated at the end of that month. They may look known slightly later than they were, never earlier.
 - A revision band needs 8 qualifying periods. That number is a judgement call, not a statistical rule.
@@ -363,7 +363,7 @@ CI runs them all, plus lint and a production build of the site, on every push. N
 - Revisions are pooled across periods of different ages, so older periods have had longer to move.
 - If a source changes a unit or index base, that series stops until the configuration is updated. A rebase that keeps the same unit label would look like a mass revision.
 - A value that changes and changes back between two captures is never seen.
-- GitHub runs scheduled workflows on a best effort basis, so a capture can run hours late or be skipped.
+- GitHub runs scheduled workflows on a best-effort basis, so a capture can run hours late or be skipped.
 
 </details>
 
@@ -376,7 +376,7 @@ CI runs them all, plus lint and a production build of the site, on every push. N
 |:--:|:--|:--|
 | ✅ | Tests | Pass locally and on GitHub on every push |
 | ✅ | Website and API | Live since 30 November 2026, tested end to end in a browser |
-| ✅ | Daily capture | First run passed on GitHub on 30 November 2026, started by hand |
+| ✅ | Daily capture | Passed on GitHub on 30 November 2026, started by hand, and on its own schedule on 1 December 2026 |
 | ✅ | Weekly feed | Ran on its schedule on 30 November 2026 |
 | ✅ | Revision bands | Match an independent recalculation from the raw files |
 | ✅ | OECD rate limit | 60 downloads an hour, stated by the OECD. The daily run makes three |
@@ -439,7 +439,7 @@ irish-stats-vintages/
 ├── 🐍 src/vintage/
 │   ├── 🌐 sources/        CSO, ECB and OECD clients
 │   ├── 🔍 parse/          JSON-stat 1.0 and 2.0, SDMX CSV, OECD editions
-│   ├── 🗂️ store/          raw answers, append only values, schemas
+│   ├── 🗂️ store/          raw answers, append-only values, schemas
 │   ├── 🔌 api/            the FastAPI app
 │   ├── 📰 feed/           the weekly feed
 │   ├── 📥 capture.py      one capture of every source
@@ -465,7 +465,7 @@ irish-stats-vintages/
 
 - ☘️ **Central Statistics Office, Ireland.** Source: CSO, https://data.cso.ie. The CSO states that statistical information on its website is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The licence of each individual table is unverified beyond that.
 - 🇪🇺 **European Central Bank.** Source: ECB statistics. The Irish inflation series is compiled by Eurostat and fetched from the ECB Data Portal. Source: Eurostat.
-- 🌍 **OECD.** OECD (2026), Main Economic Indicators: original release data and revisions database, https://data-explorer.oecd.org (accessed on 30 November 2026). The OECD's terms allow reuse for any purpose with this citation. Whether any series carries third party restrictions is unverified.
+- 🌍 **OECD.** OECD (2026), Main Economic Indicators: original release data and revisions database, https://data-explorer.oecd.org (accessed on 30 November 2026). The OECD's terms allow reuse for any purpose with this citation. Whether any series carries third-party restrictions is unverified.
 - 🏛️ **Internet Archive.** Copies of the CSO's own API answers, saved by the Wayback Machine. The figures in them are the CSO's.
 
 Published values are never changed. This project picks the series, writes periods in one format and records when each value was seen. The two OECD growth series are worked out by this archive from the published levels. No source endorses this project. Full details are in [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md).
@@ -476,6 +476,8 @@ No licence has been chosen for the code yet. Forecasting and backtests that only
 
 <div align="center">
 
-Made by **Abinash Prasana Selvanathan** · *a ⭐ is always welcome*
+Made by **Abinash Prasana Selvanathan**
+
+*If you find this useful, a ⭐ on the repository is always welcome.*
 
 </div>

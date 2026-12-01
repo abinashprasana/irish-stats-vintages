@@ -13,7 +13,7 @@ Facts here were checked on 29 November 2026 unless marked unverified.
 | Format | JSON-stat 2.0 |
 | Licence | The [CSO copyright policy](https://www.cso.ie/en/aboutus/whoweare/copyrightpolicy/) states CC BY 4.0 for statistical information on its website. Licence of each table: unverified |
 | Rate limits | Unverified. None met at one request per second |
-| Access from GitHub Actions | Unverified |
+| Access from GitHub Actions | Verified: the daily capture ran there on 30 November and 1 December 2026 |
 
 Tables captured: `CPM20`, `HPM09`, `MUM01`, `NAQ03`, `NAQ05`, `TSM01`, `RSM08`.
 
@@ -42,7 +42,7 @@ Quirks:
 | Reuse | The [ESCB reuse policy](https://www.ecb.europa.eu/stats/ecb_statistics/governance_and_quality_framework/html/usage_policy.en.html) allows free reuse if the source is quoted and the statistics are not modified. It does not cover third party data without the originator's permission |
 | Third party data | The [Eurostat copyright notice](https://ec.europa.eu/eurostat/help/copyright-notice) authorises reuse of its statistical data if the source is acknowledged and changes are stated |
 | Rate limits | Unverified. The API help page states none |
-| Access from GitHub Actions | Unverified |
+| Access from GitHub Actions | Verified: the daily capture ran there on 30 November and 1 December 2026 |
 
 Attribution: "Source: ECB statistics." and "Source: Eurostat."
 
@@ -74,7 +74,7 @@ Quirks:
 | Key order | REF_AREA, FREQ, MEASURE, UNIT_MEASURE, ACTIVITY, EDITION. A key with fewer than six positions is refused with 403 |
 | Licence | The [OECD terms](https://www.oecd.org/en/about/terms-conditions.html) allow reuse for any purpose with a citation. Third-party restrictions on these series: unverified |
 | Rate limit | 60 downloads an hour, stated in the [OECD API guidance](https://www.oecd.org/en/data/insights/data-explainers/2024/11/Api-best-practices-and-recommendations.html) |
-| Access from GitHub Actions | Unverified |
+| Access from GitHub Actions | Verified: the daily capture ran there on 30 November and 1 December 2026 |
 
 Attribution: OECD (2026), Main Economic Indicators: original release data and revisions database,
 https://data-explorer.oecd.org (accessed on 30 November 2026).

@@ -17,8 +17,9 @@ app = FastAPI(
     title="Vintage",
     version="0.1.0",
     description=(
-        "Irish economic statistics as they were known on a given date. Values are kept from "
-        "this archive's first capture of each series. Sources: Central Statistics Office "
+        "Irish economic statistics as they were known on a given date. Every version held is "
+        "kept: OECD editions back to 2015, Internet Archive copies of CSO tables, and this "
+        "archive's own daily capture. Sources: OECD, Central Statistics Office "
         "Ireland (CC BY 4.0) and the European Central Bank."
     ),
 )
