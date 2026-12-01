@@ -46,8 +46,6 @@
 
 </div>
 
-<!-- A short screen recording of the website can go here later. -->
-
 ---
 
 ## 🗂️ What this is
@@ -61,6 +59,20 @@ It does three things, by itself, on free services:
 - 🔎 **Answers** questions like *"what did we know about GDP on 1 May 2017?"* or *"how much do first figures usually change?"*, through a [website](https://abinashprasana.github.io/irish-stats-vintages/), an [open API](https://vintage-api-fv9r.onrender.com/docs) and a weekly feed of changes.
 
 It's for anyone who needs to know what the numbers said at the time: journalists checking a past claim, economists testing a forecast fairly, or anyone curious how much official figures move.
+
+---
+
+## 🎬 See it in action
+
+<div align="center">
+
+https://github.com/user-attachments/assets/a8a0e4dc-8c90-458e-b334-aef93dae19df
+
+</div>
+
+Under 4 minutes, a walk through the live site, API and GitHub, recorded as it runs:
+
+**the problem** · **two dates on every number** · **the biggest revision on record** · **the time machine**, dragged back to 31 January 2017 · **how far first figures move** · **what changed this week** · **the API** answering *"what was known on 1 May 2017?"* · **GitHub Actions** capturing the sources every day
 
 ---
 
@@ -236,24 +248,6 @@ sequenceDiagram
 ```
 
 A value is dated by the source's own timestamp where that can be trusted, and never later than the moment this archive saw it. If a source quietly changes a number without updating its timestamp, the new value is dated when it was seen instead. Dagster describes the steps, but nothing runs a Dagster server; GitHub Actions starts the job once a day. The full rules are in [docs/DESIGN.md](docs/DESIGN.md).
-
----
-
-## 🖥️ The website
-
-A Svelte site in [web/](web/), styled like a darkroom: a figure published and then revised is like a photograph printed again, so older versions show faintly behind the newest.
-
-| | Section | What it shows |
-|:--:|:--|:--|
-| 🏠 | **Hero** | The eight latest figures as small charts, and the archive's totals |
-| ⏱️ | **Two clocks** | The made up example above, built up step by step as you scroll |
-| 🔦 | **Biggest revision** | For each OECD series, the period that moved most, through every edition |
-| 🎚️ | **Time machine** | Pick a series, drag the date, and the chart redraws as it was known then |
-| 📏 | **Revisions** | How far first releases move for each series, or how many periods it still needs |
-| 📰 | **This week** | What the sources published in the last seven days, and retired series |
-| 📚 | **Method** | How the archive is kept, its limits and its sources |
-
-Every number on the page comes from the API. It works at phone width, under reduced motion (add `?motion=reduced`), and with privacy blockers like Brave Shields.
 
 ---
 
