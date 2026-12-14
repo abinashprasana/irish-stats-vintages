@@ -53,6 +53,10 @@ Quirks:
   [API help](https://data.ecb.europa.eu/help/api/data) says it returns previous versions. Reason
   unverified.
 * `Delete` rows carry `VALID_TO` and no value.
+* From about 10 December 2026, `includeHistory=true` no longer adds `ACTION`, `VALID_FROM` or
+  `VALID_TO`, in CSV, SDMX-ML or JSON. The only date left is the response's own, the time of the
+  request. ECB values captured since then are dated when they were fetched. Checked on
+  14 December 2026.
 * `updatedAfter` returns only changed rows, and without `VALID_FROM`. The capture therefore fetches
   the whole series each time and compares hashes.
 * The HICP series lists months from 1989 with no value before 1997.

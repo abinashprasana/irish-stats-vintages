@@ -52,7 +52,7 @@ def ingest_series(data: Path, entry: dict) -> int:
                 body, entry["dimensions"], entry["unit"], tuple(entry.get("unit_aliases", ()))
             )
         else:
-            parsed = parse_series(body, entry["unit"])
+            parsed = parse_series(body, entry["unit"], fetched_at)
         PARSED.validate(parsed)
         rows = observations.new_rows(
             observations.latest(data, entry["id"]),

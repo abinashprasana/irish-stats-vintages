@@ -50,8 +50,10 @@ GDP and retail volume are compared as growth on the previous period, computed in
 and rounded to two and one decimals. A rebase multiplies a whole edition by one number, which
 growth cancels. Rounding can still move a growth figure by one step in the last decimal.
 
-For the ECB, each row carries `VALID_FROM`. A `Delete` row carries only `VALID_TO` and no value. It
-is read as a withdrawal at that time. That reading is unverified.
+For the ECB, until about 10 December 2026 each row carried `VALID_FROM`. A `Delete` row carried
+only `VALID_TO` and no value, read as a withdrawal at that time (unverified). Since then the API
+sends no validity dates in any format, so ECB values are dated when they are fetched, like any
+value without a source timestamp.
 
 ## Storage
 

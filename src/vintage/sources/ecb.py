@@ -8,7 +8,10 @@ from vintage import SchemaError
 from vintage.sources.http import Client
 
 BASE = "https://data-api.ecb.europa.eu/service/data"
-REQUIRED = {"KEY", "TIME_PERIOD", "OBS_VALUE", "ACTION", "VALID_FROM", "VALID_TO"}
+REQUIRED = {"KEY", "TIME_PERIOD", "OBS_VALUE"}
+# Until about 10 December 2026, includeHistory=true added these. Since then the API leaves them
+# out in every format, so values are dated when this archive fetched them.
+HISTORY = {"ACTION", "VALID_FROM", "VALID_TO"}
 
 
 def history(client: Client, code: str) -> bytes:
@@ -23,16 +26,22 @@ def history(client: Client, code: str) -> bytes:
     return response.content
 
 
-def check(body: bytes, code: str) -> datetime:
-    """Return the latest VALID_FROM. Raise if the columns or the series changed."""
+def check(body: bytes, code: str) -> datetime | None:
+    """Return the latest VALID_FROM, or None if the response has no validity dates.
+
+    Raise if the columns or the series changed.
+    """
     reader = csv.DictReader(io.StringIO(body.decode("utf-8-sig")))
-    missing = REQUIRED - set(reader.fieldnames or [])
+    columns = set(reader.fieldnames or [])
+    missing = REQUIRED - columns
     if missing:
         raise SchemaError(f"missing columns {sorted(missing)}")
     rows = list(reader)
     keys = {row["KEY"] for row in rows}
     if keys != {code}:
         raise SchemaError(f"expected series {code}, got {sorted(keys)}")
+    if not HISTORY <= columns:
+        return None
     stamps = [datetime.fromisoformat(row["VALID_FROM"]) for row in rows if row["VALID_FROM"]]
     if not stamps:
         raise SchemaError("no VALID_FROM on any row")

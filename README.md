@@ -185,7 +185,7 @@ pie showData
 |:--:|:--|:--|
 | 🌍 | **OECD** (`source_history`) | Every monthly edition of its Main Economic Indicators. Three Irish series, back to 2015. These are the OECD's republished figures, so they can differ a little from the CSO's own. |
 | 🏛️ | **Internet Archive** (`web_archive`) | Old answers from the CSO's API that the Wayback Machine happened to save. 21 copies fill in history for five CSO tables, each with the CSO's own release time. |
-| 👁️ | **Daily capture** (`observed`) | Everything from the CSO and the ECB, every day since 29 November 2026. The ECB also says when each current value took effect, which shows its Irish inflation figures haven't been revised since release. |
+| 👁️ | **Daily capture** (`observed`) | Everything from the CSO and the ECB, every day since 29 November 2026. Until 10 December 2026 the ECB also said when each value took effect, which showed its Irish inflation figures unrevised since release. It stopped sending those dates then, so newer ECB values are dated when they're captured. |
 
 The plan was to load the ECB's past versions too. A check on 29 November 2026 asked for history on 54 Irish series and two euro area ones, and not one request returned an older value. The reason is unverified. The results are in [docs/GATE_RESULTS.md](docs/GATE_RESULTS.md).
 

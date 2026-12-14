@@ -22,7 +22,7 @@
       return `Internet Archive copies since ${dayLabel(status.slice(16))}, then daily capture`;
     if (status.startsWith("observed_since: ")) {
       const since = dayLabel(status.slice(16));
-      return s.source === "ecb" ? `ECB validity dates, captured since ${since}` : `Daily capture since ${since}`;
+      return s.source === "ecb" ? `ECB validity dates until 10 Dec 2026, then daily capture` : `Daily capture since ${since}`;
     }
     return "";
   }
@@ -105,8 +105,9 @@
   <h3>From archived copies, validity dates and daily capture</h3>
   <p class="note">
     The CSO serves only its latest figures. Earlier releases come from copies of the CSO's own API
-    answers that the Internet Archive happened to save, each carrying the CSO's release time. The
-    ECB gives the date each current value took effect.
+    answers that the Internet Archive happened to save, each carrying the CSO's release time. Until
+    10 December 2026 the ECB gave the date each value took effect; since then its values are dated
+    when they are captured.
   </p>
   <ul class="board">
     {#each captured as s (s.series_id)}{@render tile(s)}{/each}

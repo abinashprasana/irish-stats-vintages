@@ -10,6 +10,7 @@ from vintage import SchemaError
 from vintage.ingest import ingest
 from vintage.parse.jsonstat import parse_table
 from vintage.parse.sdmx_csv import parse_series
+from vintage.sources import ecb
 from vintage.store import raw
 from vintage.store.schema import PARSED
 
@@ -67,6 +68,28 @@ def test_ecb_current_rows_and_delete_only_periods():
     assert math.isnan(parsed["value"][0])
     assert parsed["value"][1] == 1.5
     assert parsed["published_at"][1] == datetime(2026, 2, 1, 10)
+
+
+def test_ecb_without_validity_dates_is_dated_when_fetched():
+    # Since about 10 December 2026 the ECB leaves out ACTION, VALID_FROM and VALID_TO.
+    body = (
+        b"KEY,TIME_PERIOD,OBS_VALUE,UNIT\n"
+        b"HICP.M.IE.N.000000.4D0.ANR,2026-10,4.2,PCCH\n"
+        b"HICP.M.IE.N.000000.4D0.ANR,2026-11,4,PCCH\n"
+    )
+    seen = datetime(2026, 12, 14, 4, 0)
+    parsed = parse_series(body, "PCCH", seen)
+    assert list(parsed["period"]) == ["2026-10", "2026-11"]
+    assert list(parsed["value"]) == [4.2, 4.0]
+    assert list(parsed["published_at"]) == [seen, seen]
+    with pytest.raises(SchemaError, match="no fetch time"):
+        parse_series(body, "PCCH")
+    assert ecb.check(body, "HICP.M.IE.N.000000.4D0.ANR") is None
+    old = (
+        b"KEY,TIME_PERIOD,OBS_VALUE,ACTION,UNIT,VALID_FROM,VALID_TO\n"
+        b"HICP.M.IE.N.000000.4D0.ANR,2026-10,4.2,Replace,PCCH,2026-11-03T10:00:00Z,\n"
+    )
+    assert ecb.check(old, "HICP.M.IE.N.000000.4D0.ANR").year == 2026
 
 
 def test_an_empty_response_is_not_a_mass_withdrawal():

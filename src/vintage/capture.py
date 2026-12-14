@@ -43,7 +43,7 @@ def store_table(
     new = digest != known.get("sha256")
     known["sha256"] = digest
     # If this raises, `updated` stays old, so the table is fetched and reported again next run.
-    updated = check(body)
+    updated = check(body) or now  # a source with no timestamp of its own was updated when seen
     known["updated"] = updated.isoformat()
     known["fetched_at"] = now.isoformat()
     run["stored" if new else "unchanged"].append(code)
