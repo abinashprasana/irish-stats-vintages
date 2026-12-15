@@ -17,8 +17,9 @@ SHOWN = 10
 
 
 def default_week(today: date) -> str:
-    """The week of yesterday, so a Monday run reports the week that has just ended."""
-    year, week, _ = (today - timedelta(days=1)).isocalendar()
+    """The last week that has fully ended. GitHub can start the Monday run a day late, so
+    counting back to the previous Sunday keeps a Tuesday run on the same week."""
+    year, week, _ = (today - timedelta(days=today.isoweekday())).isocalendar()
     return f"{year}-W{week:02d}"
 
 

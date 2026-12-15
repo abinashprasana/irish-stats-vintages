@@ -200,6 +200,10 @@ def test_weekly_feed_is_deterministic_and_plain(archive, monkeypatch, tmp_path):
 
 def test_default_week_is_the_one_just_ended():
     assert weekly.default_week(weekly.date(2026, 11, 30)) == "2026-W48"
+    # Monday's run started at 01:15 UTC on Tuesday 15 December 2026.
+    assert weekly.default_week(weekly.date(2026, 12, 15)) == "2026-W50"
+    assert weekly.default_week(weekly.date(2026, 12, 20)) == "2026-W50"
+    assert weekly.default_week(weekly.date(2027, 1, 4)) == "2026-W53"
 
 
 def test_missing_database_is_a_clear_503(monkeypatch, tmp_path):
