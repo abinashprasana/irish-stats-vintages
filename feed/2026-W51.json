@@ -1,0 +1,23 @@
+{
+  "week": "2026-W51",
+  "from": "2026-12-14",
+  "to": "2026-12-20",
+  "changes": [],
+  "first_captured": [],
+  "retired_or_replaced": [
+    {
+      "series_id": "cso_cpm01",
+      "title": "Consumer Price Index (table CPM01)",
+      "status": "retired",
+      "replaced_by": null,
+      "why": "Excluded. Last updated 2026-01-15 with data to December 2025, and absent from the tables updated in the 90 days to 2026-11-29. The reason is unverified. Which table replaces it is also unverified."
+    },
+    {
+      "series_id": "ecb_icp_annual_rate",
+      "title": "Ireland HICP, all items, annual rate of change (old ICP dataset)",
+      "status": "replaced",
+      "replaced_by": "ecb_hicp_annual_rate",
+      "why": "Not captured. The ECB discontinued the ICP dataset on 4 February 2026 and replaced it with the HICP dataset."
+    }
+  ]
+}
