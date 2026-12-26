@@ -1,7 +1,7 @@
 <h1 align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-dark.svg">
-    <img alt="Vintage" src="docs/brand/logo-light.svg" width="240">
+    <img alt="Vintage" src="docs/brand/logo-light.svg" width="320">
   </picture>
 </h1>
 
@@ -9,8 +9,8 @@
 
 **An open archive of Irish economic statistics that keeps every version it can find, so you can ask what was known about a figure on any date.**
 
-[![Live website](https://img.shields.io/badge/%E2%96%B6%20LIVE%20WEBSITE-OPEN-0e1311?style=for-the-badge&labelColor=f0532f)](https://abinashprasana.github.io/irish-stats-vintages/)
-[![Live API](https://img.shields.io/badge/%E2%96%B6%20LIVE%20API-DOCS-0e1311?style=for-the-badge&labelColor=46E3B7)](https://vintage-api-fv9r.onrender.com/docs)
+[![Live website](https://img.shields.io/badge/%E2%96%B6%20LIVE%20WEBSITE-OPEN-1e1517?style=for-the-badge&labelColor=f2b51d)](https://abinashprasana.github.io/irish-stats-vintages/)
+[![Live API](https://img.shields.io/badge/%E2%96%B6%20LIVE%20API-DOCS-1e1517?style=for-the-badge&labelColor=92b3c1)](https://vintage-api-fv9r.onrender.com/docs)
 <br/>
 [![CI](https://github.com/abinashprasana/irish-stats-vintages/actions/workflows/ci.yml/badge.svg)](https://github.com/abinashprasana/irish-stats-vintages/actions/workflows/ci.yml)
 [![Daily capture](https://github.com/abinashprasana/irish-stats-vintages/actions/workflows/daily_capture.yml/badge.svg)](https://github.com/abinashprasana/irish-stats-vintages/actions/workflows/daily_capture.yml)
@@ -30,13 +30,14 @@
 [![Svelte](https://img.shields.io/badge/Svelte-5-FF3E00?style=for-the-badge&logo=svelte&logoColor=white)](https://svelte.dev)
 [![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vite.dev)
 [![three.js](https://img.shields.io/badge/three.js-3D%20ground-1e1517?style=for-the-badge&logo=threedotjs&logoColor=white)](https://threejs.org)
+[![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-daily-2088FF?style=for-the-badge&logo=githubactions&logoColor=white)](.github/workflows)
 <br/>
 [![CSO](https://img.shields.io/badge/data-CSO%20Ireland-169B62?style=flat-square)](https://data.cso.ie)
 [![ECB](https://img.shields.io/badge/data-ECB-003299?style=flat-square)](https://data.ecb.europa.eu)
 [![OECD](https://img.shields.io/badge/data-OECD-0B3C6B?style=flat-square)](https://data-explorer.oecd.org)
 [![Internet Archive](https://img.shields.io/badge/data-Internet%20Archive-555555?style=flat-square&logo=internetarchive&logoColor=white)](https://web.archive.org)
 <br/>
-[![Tests](https://img.shields.io/badge/tests-91%20Python%20%C2%B7%2018%20web%20%C2%B7%2034%20dbt-2ea44f?style=flat-square)](tests/)
+[![Tests](https://img.shields.io/badge/tests-91%20Python%20%C2%B7%2018%20web%20%C2%B7%2025%20dbt-2ea44f?style=flat-square)](tests/)
 [![Last commit](https://img.shields.io/github/last-commit/abinashprasana/irish-stats-vintages?style=flat-square&label=last%20capture%20or%20change)](https://github.com/abinashprasana/irish-stats-vintages/commits/main)
 
 <br/>
@@ -77,17 +78,17 @@ A walk through the site, API and GitHub in under 4 minutes. It was recorded befo
 
 ## 📖 The problem
 
-In April 2017 the OECD's figures said Irish GDP grew **2.46%** in the last quarter of 2016. Today the same quarter reads **10.77%**. Over the years it has taken **45 different values**. Download the data now and you only get the last one, and the number people were actually working with in 2017 is gone.
+In April 2017 the OECD's figures said Irish GDP grew **2.46%** in the last quarter of 2016. Today the same quarter reads **10.78%**. The archive holds **46 versions** of it. Download the data now and you only get the last one, and the number people were actually working with in 2017 is gone.
 
 ```mermaid
 xychart-beta
     title "Irish GDP growth in Q4 2016, as published in each edition (%)"
-    x-axis ["Apr 2017", "Oct 2017", "Oct 2018", "Oct 2019", "Mar 2021", "Dec 2021", "Dec 2022", "Dec 2023", "Oct 2024", "Dec 2025", "Sep 2026"]
+    x-axis ["Apr 2017", "Oct 2017", "Oct 2018", "Oct 2019", "Mar 2021", "Dec 2021", "Dec 2022", "Dec 2023", "Oct 2024", "Dec 2025", "Dec 2026"]
     y-axis "% change on previous quarter" 0 --> 16
-    line [2.46, 5.82, 10.03, 11.17, 14.53, 11.78, 10.88, 10.91, 9.57, 9.42, 10.77]
+    line [2.46, 5.82, 10.03, 11.17, 14.53, 11.78, 10.88, 10.91, 9.57, 9.42, 10.78]
 ```
 
-<sub>Real values from the OECD's revisions database: 11 of the 45 values it has taken, one per year or so. The peak, 14.53%, was the March 2021 edition.</sub>
+<sub>Real values from the OECD's revisions database: 11 of the 46 versions, one per year or so. The peak, 14.53%, was the March 2021 edition.</sub>
 
 **Vintage keeps every one of those versions.** Each value is stored with two dates, so you can ask what was known on any day, see how far first releases usually move, and get a weekly list of what the sources changed.
 
@@ -99,11 +100,33 @@ xychart-beta
 
 | | Where | What you can do |
 |:--:|:--|:--|
-| 🖥️ | **[Website](https://abinashprasana.github.io/irish-stats-vintages/)** | Dig down through every published version of a figure, laid one on another like peat, and read what was known on any date. See one GDP figure change 45 times, and how far first figures usually move. |
+| 🖥️ | **[Website](https://abinashprasana.github.io/irish-stats-vintages/)** | Dig down through every published version of a figure, laid one on another like peat, and read what was known on any date. See one GDP figure change 45 times, and how far first figures usually move. [More about it](#%EF%B8%8F-the-website) |
 | 🔌 | **[API](https://vintage-api-fv9r.onrender.com/docs)** | Ask the same questions yourself. No key, read only. |
 | 📰 | **[Weekly feed](feed/)** | A JSON and Markdown summary of what the sources changed each week. |
 
 <sub>💤 The API runs on a free server that sleeps when nobody uses it, so its first answer after a quiet spell can take about a minute. The website doesn't wait for it.</sub>
+
+---
+
+## 🖥️ The website
+
+An Irish bog lays down a new layer every year and keeps everything beneath it. The site shows the archive the same way: each release is a layer of ground, and to see what was known on a date, you dig down to it.
+
+| | Section | What it does |
+|:--:|:--|:--|
+| 🌾 | **Surface** | Drag a peat corer down through every edition of Irish unemployment since 2015. The reading follows the corer as it goes. |
+| 🪵 | **One figure** | Every version of a single GDP growth figure, as a core pulled from the ground. |
+| ⛏️ | **Dig anywhere** | All 11 series on any date, as layers or a chart. One click picks the period and the date, and it can be played from the start. |
+| 📏 | **Corrections** | How far first figures move, on average after 1, 2 and 3 years, and where most have ended up. |
+| 📰 | **This week** | What the sources published or corrected in the last seven days. |
+| 🧱 | **Method** | How the archive works, what it can't tell you, and where the figures come from. |
+
+- **The ground is the data.** Its layers are drawn from the archive's own figures, in 3D with three.js, or flat where a device has no 3D.
+- **It doesn't wait for the API.** The figures are written into the site after each capture, by the API's own functions, and dates are worked out in the browser.
+- **One wind moves the scenery**, at speeds taken from [filmed crops](https://yakari.polytechnique.fr/Django-pub/documents/py2006rp-1pp.pdf). A button stops it, and it starts stopped for anyone whose device asks for less motion.
+- **It works by mouse, touch and keyboard**, on phones and wide screens.
+
+<sub>The painting, the plants and the 3D models of the corer, bog oak and moss were made with AI tools. The logo, colours and type are described in [docs/brand](docs/brand/README.md).</sub>
 
 ---
 
@@ -113,11 +136,11 @@ xychart-beta
 
 | 📈 Series | 🗂️ Versions held | ✏️ Periods revised | 🏛️ Archived copies | 📏 Revision bands | 🔌 Endpoints |
 |:---:|:---:|:---:|:---:|:---:|:---:|
-| **11** | **7,465** | **722** | **21** | **5** | **8** |
+| **11** | **7,799** | **757** | **21** | **5** | **8** |
 
 </div>
 
-<sub>On 30 November 2026. These grow as the daily capture finds new versions.</sub>
+<sub>On 26 December 2026. These grow as the daily capture finds new versions.</sub>
 
 ---
 
@@ -172,12 +195,12 @@ timeline
 ```
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"pie1": "#f0532f", "pie2": "#46E3B7", "pie3": "#3b82f6", "pieStrokeColor": "#0e1311", "pieSectionTextColor": "#0e1311", "pieTitleTextColor": "#888888", "pieLegendTextColor": "#888888"}}}%%
+%%{init: {"theme": "base", "themeVariables": {"pie1": "#f2b51d", "pie2": "#b9814f", "pie3": "#92b3c1", "pieStrokeColor": "#1e1517", "pieSectionTextColor": "#1e1517", "pieTitleTextColor": "#888888", "pieLegendTextColor": "#888888"}}}%%
 pie showData
-    title Where the 7,465 versions came from
-    "OECD editions" : 4582
-    "Internet Archive copies" : 1661
-    "Daily capture" : 1222
+    title Where the 7,799 versions came from
+    "OECD editions" : 4663
+    "Internet Archive copies" : 1787
+    "Daily capture" : 1349
 ```
 
 | | Source | What it gives |
@@ -236,13 +259,17 @@ sequenceDiagram
     participant S as ☘️🇪🇺🌍 Sources
     participant R as 📦 This repository
     participant API as 🔌 Render API
-    participant V as 🖥️ Visitor
+    participant W as 🖥️ Website
+    participant V as 🙋 Visitor
 
     GA->>S: What changed since yesterday?
     S-->>GA: Changed tables and series
     GA->>GA: Keep the raw answer, add a row only where a value differs
     GA->>R: Commit the new data, signed by the owner
     R-->>API: The commit triggers a rebuild
+    R-->>W: The site is built again with the new figures
+    V->>W: Dig down to a date
+    W-->>V: Worked out in the browser, no server needed
     V->>API: What was known on 1 May 2017?
     API-->>V: Only what had been published by then
 ```
@@ -258,11 +285,11 @@ A value is dated by the source's own timestamp where that can be trusted, and ne
 | `GET /series` | Every series and how far back its record goes |
 | `GET /series/{id}/asof?date=2017-05-01` | What was known at the end of that day, UTC |
 | `GET /series/{id}/vintages?period=2016-Q4` | Every version of one period |
-| `GET /series/{id}/history` | Every version of a series at once, for the date slider |
+| `GET /series/{id}/history` | Every version of a series at once |
 | `GET /series/{id}/revisions` | How first releases compare with today's values, with a band once there's enough history, and how far they had moved after 1, 2 and 3 years |
 | `GET /feed/changes?since=2026-11-23` | What the sources published since that date, plus anything captured late since then |
 | `GET /health` | Whether the database can be read and when each source was last asked |
-| `GET /summary` | The same answer for the website, because privacy blockers stop pages calling `/health` |
+| `GET /summary` | The same answer under another name, because privacy blockers stop web pages calling `/health` |
 
 Answers are cached for an hour, and only the website may read them from another site. Try them all in the **[interactive docs](https://vintage-api-fv9r.onrender.com/docs)**.
 
@@ -325,7 +352,7 @@ Every query is parameterised, series ids and dates are checked before anything r
 
 <br/>
 
-The as-of rule is written once, as a DuckDB table macro, and the database models, the API and the property tests all call it. A check rebuilt 233 as-of answers from each series' full history and compared them with the API: no mismatches.
+The as-of rule is written once, as a DuckDB table macro, and the database models, the API and the property tests all call it. The website works the same rule out in the browser. A check compared the two on 1,785 series and dates: no mismatches.
 
 </details>
 
@@ -337,7 +364,7 @@ The as-of rule is written once, as a DuckDB table macro, and the database models
 | Layer | What it covers | Count |
 |:--|:--|--:|
 | 🐍 Python (pytest, Hypothesis) | Capture, parsing of JSON-stat and SDMX, the dating rules, the as-of query as property tests, OECD editions, archive loading, revision measures, the weekly feed, every endpoint, CORS and headers, the files the website reads | **91** |
-| 🧱 dbt | Checks that values are present, unique and from the allowed list, on the models and sources | **34** |
+| 🧱 dbt | Checks that values are present, unique and from the allowed list, on the models and sources | **25** |
 | 🧩 Web (Vitest) | What was known on a day, first releases, the shape of the ground, the wind, and how figures are written | **18** |
 
 CI runs them all, plus lint and a production build of the site, on every push. No test calls a live source.
@@ -376,7 +403,8 @@ CI runs them all, plus lint and a production build of the site, on every push. N
 | | Item | State |
 |:--:|:--|:--|
 | ✅ | Tests | Pass locally and on GitHub on every push |
-| ✅ | Website and API | Live since 30 November 2026, tested end to end in a browser |
+| ✅ | Website and API | Live since 30 November 2026, redesigned on 26 December 2026 and tested end to end in a browser |
+| ❔ | Website on a real phone | Tested at phone sizes in a desktop browser only |
 | ✅ | Daily capture | Passed on GitHub on 30 November 2026, started by hand, and on its own schedule on 1 December 2026 |
 | ✅ | Weekly feed | Ran on its schedule on 30 November 2026 |
 | ✅ | Revision bands | Match an independent recalculation from the raw files |
@@ -443,13 +471,13 @@ irish-stats-vintages/
 │   ├── 🗂️ store/          raw answers, append-only values, schemas
 │   ├── 🔌 api/            the FastAPI app
 │   ├── 📰 feed/           the weekly feed
-│   ├── 🖥️ site.py         the files the website reads
+│   ├── 🖥️ site.py         the figures the website carries
 │   ├── 📥 capture.py      one capture of every source
 │   ├── 🧮 ingest.py       raw answers into values
 │   └── 🏛️ backfill.py     Internet Archive copies, run once
 ├── 🧱 dbt/models/         staging, versions, as-of, revisions, diffs, catalogue
 ├── ⏰ orchestration/      Dagster assets, run from GitHub Actions
-├── 🖥️ web/                the Svelte website
+├── 🖥️ web/                the Svelte website, its artwork and 3D models
 ├── 🗃️ data/               raw answers, values, run records
 ├── 📰 feed/               weekly feeds
 ├── ⚙️ config/             series and revision settings
