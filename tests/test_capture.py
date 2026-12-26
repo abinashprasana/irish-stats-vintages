@@ -153,3 +153,22 @@ def test_a_failure_on_the_first_run_does_not_break_the_next(tmp_path):
     assert result["stored"] == ["T2"]
     assert result["unchanged"] == ["T1"]
     assert result["errors"] == []
+
+
+def test_an_undated_source_that_stops_changing_goes_stale(tmp_path):
+    """The ECB sends no dates of its own, so being answered is not the same as being updated."""
+    code = "HICP.M.IE"
+    series = [
+        {"id": "e", "source": "ecb", "code": code, "frequency": "monthly", "status": "active"}
+    ]
+
+    def run_on(day, value):
+        body = f"KEY,TIME_PERIOD,OBS_VALUE,UNIT\n{code},2026-10,{value},PCCH\n"
+        transport = httpx.MockTransport(lambda r: httpx.Response(200, text=body))
+        client = Client(min_gap=0, transport=transport)
+        return capture("ecb", client, tmp_path, series, NOW + timedelta(days=day))["stale"]
+
+    assert run_on(0, 4.2) == []
+    assert run_on(59, 4.2) == []
+    assert run_on(61, 4.2) == ["e"]
+    assert run_on(62, 4.3) == []

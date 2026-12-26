@@ -43,8 +43,13 @@ def store_table(
     new = digest != known.get("sha256")
     known["sha256"] = digest
     # If this raises, `updated` stays old, so the table is fetched and reported again next run.
-    updated = check(body) or now  # a source with no timestamp of its own was updated when seen
-    known["updated"] = updated.isoformat()
+    updated = check(body)
+    if updated:
+        known["updated"] = updated.isoformat()
+    elif new or "updated" not in known:
+        # No timestamp from the source. Only a different answer counts as an update, or a
+        # series that has stopped would look fresh every day.
+        known["updated"] = now.isoformat()
     known["fetched_at"] = now.isoformat()
     run["stored" if new else "unchanged"].append(code)
 
