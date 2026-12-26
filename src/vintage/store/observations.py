@@ -107,7 +107,7 @@ def latest(data: Path, series_id: str) -> Latest:
     # A window, not arg_max: arg_max skips null values, which would hide a withdrawal.
     rows = duckdb.execute(
         "select period, value, published_at from read_parquet(?) "
-        "qualify row_number() over (partition by period order by published_at desc) = 1",
+        "qualify row_number() over (partition by period order by published_at desc, fetched_at desc) = 1",
         [f"{folder.as_posix()}/*.parquet"],
     ).fetchall()
     return {period: (value, published_at) for period, value, published_at in rows}

@@ -27,43 +27,60 @@ def manifest(data: Path, source: str, code: str) -> list[dict]:
 
 
 def ingest_series(data: Path, entry: dict) -> int:
-    """Append every stored payload not yet ingested. Return the number of rows added."""
-    added = 0
+    """Append every stored payload not yet ingested. Return the number of rows added.
+
+    A payload that cannot be read is passed over if a later one can, so one bad answer does not
+    hold up the series. If none can, the last problem is raised. Payloads older than the newest
+    one ingested are never applied, as their values would look newer than they are.
+    """
+    added, problem = 0, None
     for payload in manifest(data, entry["source"], entry["code"]):
         fetched_at = utc_naive(datetime.fromisoformat(payload["fetched_at"]))
-        if observations.path_for(data, entry["id"], fetched_at).exists():
+        previous_fetch = observations.previous_fetch(data, entry["id"])
+        if previous_fetch and fetched_at <= previous_fetch:
             continue
-        body = gzip.decompress((data / payload["path"]).read_bytes())
-        if entry["source"] == "oecd":
-            parsed = parse_editions(body, entry["transform"], entry.get("decimals"))
-            HISTORY.validate(parsed)
-            rows = observations.history_rows(
-                observations.latest(data, entry["id"]),
-                [(p, v, s.to_pydatetime()) for p, v, s in parsed.itertuples(index=False)],
-                fetched_at,
-                observations.previous_fetch(data, entry["id"]),
-            )
-            observations.append(
-                data, entry["id"], "oecd", fetched_at, payload["sha256"], rows, "source_history"
-            )
-            added += len(rows)
+        try:
+            rows = read_payload(data, entry, payload, fetched_at, previous_fetch)
+        # OSError covers a raw file that is missing or not valid gzip.
+        except (ValueError, pandera.errors.SchemaError, OSError) as error:
+            problem = error
             continue
-        if entry["source"] == "cso":
-            parsed = parse_table(
-                body, entry["dimensions"], entry["unit"], tuple(entry.get("unit_aliases", ()))
-            )
-        else:
-            parsed = parse_series(body, entry["unit"], fetched_at)
-        PARSED.validate(parsed)
-        rows = observations.new_rows(
-            observations.latest(data, entry["id"]),
-            [(p, v, s.to_pydatetime()) for p, v, s in parsed.itertuples(index=False)],
-            fetched_at,
-            observations.previous_fetch(data, entry["id"]),
+        problem = None
+        origin = "source_history" if entry["source"] == "oecd" else "observed"
+        observations.append(
+            data, entry["id"], entry["source"], fetched_at, payload["sha256"], rows, origin
         )
-        observations.append(data, entry["id"], entry["source"], fetched_at, payload["sha256"], rows)
         added += len(rows)
+    if problem:
+        raise SchemaError(str(problem)) from problem
     return added
+
+
+def read_payload(
+    data: Path, entry: dict, payload: dict, fetched_at: datetime, previous_fetch: datetime | None
+) -> list[observations.Row]:
+    """The rows one stored payload adds."""
+    body = gzip.decompress((data / payload["path"]).read_bytes())
+    latest = observations.latest(data, entry["id"])
+    if entry["source"] == "oecd":
+        parsed = HISTORY.validate(parse_editions(body, entry["transform"], entry.get("decimals")))
+        found = [(p, v, s.to_pydatetime()) for p, v, s in parsed.itertuples(index=False)]
+        return observations.history_rows(latest, found, fetched_at, previous_fetch)
+    if entry["source"] == "cso":
+        parsed = parse_table(
+            body, entry["dimensions"], entry["unit"], tuple(entry.get("unit_aliases", ()))
+        )
+    else:
+        parsed = parse_series(body, entry["unit"], fetched_at)
+    PARSED.validate(parsed)
+    found = [(p, v, s.to_pydatetime()) for p, v, s in parsed.itertuples(index=False)]
+    held = sum(value is not None for value, _ in latest.values())
+    rows = observations.new_rows(latest, found, fetched_at, previous_fetch)
+    withdrawn = sum(value is None for _, value, _ in rows)
+    if withdrawn > held / 2:
+        # Rows are never deleted, so a cut off answer must not be stored as withdrawals.
+        raise SchemaError(f"{withdrawn} of {held} periods held are gone from the answer")
+    return rows
 
 
 def ingest(data: Path = config.DATA, series: list[dict] | None = None) -> dict:
@@ -75,9 +92,7 @@ def ingest(data: Path = config.DATA, series: list[dict] | None = None) -> dict:
             continue
         try:
             run["appended"][entry["id"]] = ingest_series(data, entry)
-        # OSError covers a raw file that is missing or not valid gzip.
-        except (SchemaError, pandera.errors.SchemaError, OSError) as error:
-            # The series stops here so that later payloads are not applied out of order.
+        except SchemaError as error:
             run["errors"].append({"code": entry["id"], "error": str(error)[:500]})
     export_series(data, series)
     with (data / "runs.jsonl").open("a", encoding="utf-8") as runs:

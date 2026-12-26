@@ -98,10 +98,9 @@ def test_an_empty_response_is_not_a_mass_withdrawal():
         PARSED.validate(empty)
 
 
-def test_a_bad_payload_stops_its_series_and_leaves_the_others(tmp_path):
+def test_a_bad_newest_payload_is_reported_and_leaves_the_other_series(tmp_path):
     capture_table(tmp_path, "T1", 2, 2, {"202601": 1.0})
     raw.save(tmp_path, "cso", "T1", b"<html>", "json", datetime(2026, 1, 3, tzinfo=UTC), None)
-    capture_table(tmp_path, "T1", 4, 4, {"202601": 2.0})
     raw.save(
         tmp_path, "cso", "T2", jsonstat("2026-01-02T11:00:00Z", {"202601": 3.0}), "json",
         datetime(2026, 1, 2, tzinfo=UTC), None,
@@ -109,7 +108,6 @@ def test_a_bad_payload_stops_its_series_and_leaves_the_others(tmp_path):
     run = ingest(tmp_path, SERIES)
     assert [e["code"] for e in run["errors"]] == ["alpha"]
     assert run["appended"] == {"beta": 1}
-    # The payload after the bad one waits, so nothing is applied out of order.
     assert len(list(tmp_path.glob("observations/alpha/*.parquet"))) == 1
 
 

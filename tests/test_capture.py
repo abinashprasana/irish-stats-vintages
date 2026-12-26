@@ -3,6 +3,7 @@ import json
 from datetime import UTC, datetime, timedelta
 
 import httpx
+import pytest
 
 from vintage import config
 from vintage.capture import capture, read_state, stale_series
@@ -172,3 +173,20 @@ def test_an_undated_source_that_stops_changing_goes_stale(tmp_path):
     assert run_on(59, 4.2) == []
     assert run_on(61, 4.2) == ["e"]
     assert run_on(62, 4.3) == []
+
+
+@pytest.mark.parametrize("source", ["cso", "ecb", "oecd"])
+def test_an_answer_that_is_not_text_is_an_error_not_a_crash(tmp_path, source):
+    series = [SERIES[0] | {"source": source, "start": "2024-01"}]
+    transport = httpx.MockTransport(lambda r: httpx.Response(200, content=b"\xff\xfe\x9d"))
+    client = Client(min_gap=0, transport=transport)
+    assert len(capture(source, client, tmp_path, series, NOW)["errors"]) == 1
+
+
+def test_a_table_is_fetched_again_after_a_week_even_if_not_listed(tmp_path):
+    """The value changes but `updated` does not, so the collection cannot show it."""
+    server = FakeCso()
+    run(server, tmp_path)
+    server.table["value"] = [2.0]
+    assert run(server, tmp_path, NOW + timedelta(days=6))["unchanged"] == ["T1"]
+    assert run(server, tmp_path, NOW + timedelta(days=7))["stored"] == ["T1"]

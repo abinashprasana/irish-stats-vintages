@@ -178,8 +178,23 @@ a Dagster daemon or web server in production. GitHub Actions starts on a cron sc
 ## When something fails
 
 Each table is captured on its own, so one failure does not stop the others. A response with an
-unexpected shape or unit is kept as evidence and its series stops, so later responses are not
-applied out of order. The run record in `data/runs.jsonl` lists errors and stale series, and the
+unexpected shape or unit is kept as evidence and passed over. If a later response can be read, the
+series carries on from that one. If none can, as when a format changes for good, the error is
+reported every day until the code or the configuration is updated, and the waiting responses are
+then applied in order. A response older than the newest one applied is never applied, because its
+values would look newer than they are.
+
+A response missing more than half of the periods held is refused. Rows are never deleted, so an
+answer cut short must not be stored as withdrawals. Half is a design choice.
+
+A weekly feed already written is not changed by a response applied late. After a parser fix, write
+the affected week again with `python -m vintage.feed.weekly 2026-W50`.
+
+The CSO is asked only for tables its list says have changed, so each table is also fetched again
+once a week. That finds a figure changed without a new timestamp. On 26 December 2026 all seven
+tables matched the copies held.
+
+The run record in `data/runs.jsonl` lists errors and stale series, and the
 `capture_health` asset fails the run after everything that worked has been stored.
 
 A check inside the daily job cannot notice that the job has stopped being scheduled, so the weekly

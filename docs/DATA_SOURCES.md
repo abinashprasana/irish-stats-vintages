@@ -142,6 +142,7 @@ Quirks:
 
 ## Requests made
 
-The daily run makes one CSO collection request, one request for each CSO table that changed, one
+The daily run makes one CSO collection request, one request for each CSO table that changed
+or was last fetched a week ago, one
 ECB request and three OECD requests. Requests to one host are never made in parallel and are at least one second apart.
 Server errors and 429 responses are retried twice with a longer wait.

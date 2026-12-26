@@ -1,7 +1,8 @@
 # Chosen on 2026-11-29 from the live CSO collection (tables updated in the last 90 days)
 # and the ECB Data Portal. CSO series are one table narrowed to one code per dimension.
 # status: active, retired or replaced. Only active series are captured.
-# unit is as the source writes it. A change stops ingestion, so a rebase is never mixed in.
+# unit is as the source writes it. An answer in another unit is refused, so a rebase is never
+# mixed in.
 
 series:
   - id: cpi_all_items

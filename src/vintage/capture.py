@@ -11,14 +11,20 @@ from pathlib import Path
 
 import httpx
 
-from vintage import SchemaError, config
+from vintage import config
 from vintage.sources import cso, ecb, oecd
 from vintage.sources.http import Client
 from vintage.store import raw
 
 log = logging.getLogger("vintage.capture")
 
-FAILURES = (httpx.HTTPError, SchemaError)
+# ValueError covers SchemaError, and an answer that is not text or holds an unreadable date. One
+# source's bad answer must not end the run, or the other sources' answers are not loaded.
+FAILURES = (httpx.HTTPError, ValueError)
+
+# The CSO's list of changes is trusted to say what to fetch, but a table is fetched again after
+# this long even if it is not listed, so a figure changed without a new timestamp is still found.
+RECHECK = timedelta(days=7)
 
 
 def read_state(data: Path, source: str) -> dict:
@@ -71,13 +77,14 @@ def capture_cso(client: Client, data: Path, series: list[dict], now: datetime, r
         since = datetime.fromisoformat(last).date() - timedelta(days=2)
         try:
             changed = cso.changed_since(client, since)
-        except (*FAILURES, KeyError, ValueError) as error:
+        except (*FAILURES, KeyError) as error:
             run["errors"].append({"code": "collection", "error": str(error)})
             return
         for code in wanted:
             if code in todo:
                 continue
-            if code in changed and changed[code] != cso.timestamp(known[code]["updated"]):
+            listed = code in changed and changed[code] != cso.timestamp(known[code]["updated"])
+            if listed or now - datetime.fromisoformat(known[code]["fetched_at"]) >= RECHECK:
                 todo.append(code)
             else:
                 run["unchanged"].append(code)
