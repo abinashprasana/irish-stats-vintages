@@ -8,13 +8,15 @@ with compared as (
         row_number() over by_publication as position,
         -- Same rule as mart_revisions: a release's newest period is the one it first publishes.
         max(period) over (partition by series_id, published_at) as newest_period,
-        min(fetched_at) over (partition by series_id) as first_fetched_at
+        min(fetched_at) over (partition by series_id) as first_fetched_at,
+        min(fetched_at) filter (where vintage_origin <> 'web_archive')
+            over (partition by series_id) as first_daily_fetch
     from {{ ref('vintages') }}
     window by_publication as (partition by series_id, period order by published_at)
 )
 
 select
-    series_id,
+    c.series_id,
     period,
     previous_value,
     previous_published_at,
@@ -29,5 +31,11 @@ select
         else 'revised'
     end as change_type,
     -- The first capture of a series is where its record starts, not a change.
-    fetched_at = first_fetched_at as is_first_capture
-from compared
+    fetched_at = first_fetched_at as is_first_capture,
+    -- False for an archived copy, and for the first daily capture that is compared with one.
+    coalesce(fetched_at > first_daily_fetch, false) as seen_by_daily_capture,
+    -- The source rounds what growth is computed from, so a step this small may be only that.
+    coalesce(s.rounding > 0 and abs(value - previous_value) <= s.rounding + 1e-9, false)
+        as within_rounding
+from compared as c
+inner join {{ source('capture', 'series') }} as s using (series_id)

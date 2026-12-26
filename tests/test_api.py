@@ -1,5 +1,7 @@
 """The API and the weekly feed against a small archive built end to end."""
 
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -168,7 +170,12 @@ def test_band_once_there_is_enough(client, monkeypatch):
     assert result["band_status"] == "ok"
     assert result["band"] == pytest.approx({"p10": 0.05, "p50": 0.25, "p90": 0.45})
     assert result["summary"] == pytest.approx(
-        {"revised_periods": 1, "mean_revision": 0.25, "mean_absolute_revision": 0.25}
+        {
+            "revised_periods": 1,
+            "within_rounding": 0,
+            "mean_revision": 0.25,
+            "mean_absolute_revision": 0.25,
+        }
     )
 
 
@@ -220,3 +227,48 @@ def test_levels_that_are_re_referenced_get_a_reason_not_a_band(client, monkeypat
     assert result["band_status"] == "not_comparable"
     assert "re-referenced" in result["reason"]
     assert result["band"] is None
+
+
+def weeks_with(archive, monkeypatch, tmp_path) -> dict:
+    """Every feed written on Tuesday 27 January 2026, by week."""
+    monkeypatch.setenv("VINTAGE_DATA", str(archive))
+    written = weekly.write_missing(tmp_path, weekly.date(2026, 1, 27))
+    return {path.stem: json.loads(path.read_text()) for path in written}
+
+
+def test_missing_weeks_are_written_and_existing_ones_left_alone(archive, monkeypatch, tmp_path):
+    (tmp_path / "2026-W03.json").write_text("already here")
+    feeds = weeks_with(archive, monkeypatch, tmp_path)
+    # First capture on Monday 5 January, in week 2. Week 5 has not ended.
+    assert sorted(feeds) == ["2026-W02", "2026-W04"]
+    assert (tmp_path / "2026-W03.json").read_text() == "already here"
+    assert weeks_with(archive, monkeypatch, tmp_path) == {}
+
+
+@pytest.fixture(scope="module")
+def late_archive(tmp_path_factory):
+    """February is published on Friday 9 January, but captured only on Monday the 12th."""
+    data = tmp_path_factory.mktemp("late")
+    capture_table(data, "T1", 5, 4, {"202601": 1.0})
+    capture_table(data, "T1", 6, 6, {"202601": 1.1})
+    capture_table(data, "T1", 12, 9, {"202601": 1.1, "202602": 2.0})
+    assert ingest(data, [SERIES[0] | {"rounding": 0.1}])["errors"] == []
+    dbt(data, "build")
+    return data
+
+
+def test_a_change_captured_late_is_in_exactly_one_feed(late_archive, monkeypatch, tmp_path):
+    feeds = weeks_with(late_archive, monkeypatch, tmp_path)
+    found = [
+        (week, c["period"], c["late"]) for week, feed in feeds.items() for c in feed["changes"]
+    ]
+    assert found == [("2026-W02", "2026-01", False), ("2026-W03", "2026-02", True)]
+    assert "Published 09 Jan 2026, captured late" in (tmp_path / "2026-W03.md").read_text()
+
+
+def test_a_step_no_bigger_than_the_rounding_is_marked(late_archive, monkeypatch, tmp_path):
+    [change] = weeks_with(late_archive, monkeypatch, tmp_path)["2026-W02"]["changes"]
+    assert (change["previous_value"], change["value"]) == (1.0, 1.1)
+    assert change["within_rounding"]
+    summary = TestClient(app).get("/series/alpha/revisions").json()["summary"]
+    assert summary["within_rounding"] == summary["revised_periods"] == 1

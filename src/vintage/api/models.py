@@ -75,8 +75,28 @@ class History(BaseModel):
 
 class RevisionSummary(BaseModel):
     revised_periods: int
+    within_rounding: int = Field(
+        description="Revised periods whose change is small enough to be the source's rounding"
+    )
     mean_revision: float
     mean_absolute_revision: float
+
+
+class Horizon(BaseModel):
+    months: int = Field(description="Age at which each period is compared with its first value")
+    periods: int
+    mean_revision: float
+    t_statistic: float | None = Field(
+        description="Mean revision over its Newey-West standard error. Beyond about 2 either way "
+        "suggests first values lean one way. Rough when few periods count"
+    )
+    mean_absolute_revision: float
+    relative_mean_absolute_revision: float | None = Field(
+        description="Mean absolute revision as a share of the mean size of the later values"
+    )
+    same_sign: float | None = Field(
+        description="Share of periods whose later value kept the sign of the first. Growth only"
+    )
 
 
 class Revisions(BaseModel):
@@ -91,6 +111,10 @@ class Revisions(BaseModel):
     summary: RevisionSummary | None = Field(description="Latest value minus first value")
     band: dict[str, float] | None = Field(
         description="Quantiles of latest minus first value, in the series' own unit"
+    )
+    horizons: list[Horizon] = Field(
+        description="The same comparison with every period at the same age. Empty without enough "
+        "periods. Periods first held from Internet Archive copies are left out"
     )
 
 
@@ -110,6 +134,10 @@ class Change(BaseModel):
     value: float | None
     published_at: datetime
     fetched_at: datetime
+    within_rounding: bool = Field(
+        description="The change is small enough to be only the source's rounding"
+    )
+    late: bool = Field(description="Published before this window, but not captured until inside it")
 
 
 class Churn(BaseModel):

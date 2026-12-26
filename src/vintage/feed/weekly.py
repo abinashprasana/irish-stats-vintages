@@ -2,6 +2,7 @@
 
 The output depends only on the stored data and the week asked for, so running it twice
 gives identical files. Run with: python -m vintage.feed.weekly [YYYY-Www]
+With no week, every finished week that has no file yet is written.
 """
 
 import json
@@ -14,6 +15,7 @@ from vintage import config, db
 
 # How many individual changes the Markdown lists per series. The JSON always has all of them.
 SHOWN = 10
+FOLDER = config.ROOT / "feed"
 
 
 def default_week(today: date) -> str:
@@ -46,6 +48,15 @@ def number(value: float | None) -> str:
 
 
 def describe(change: dict) -> str:
+    text = what_changed(change)
+    if change["within_rounding"]:
+        text += ". The source's rounding alone could explain this"
+    if change["late"]:
+        text += f". Published {change['published_at']:%d %b %Y}, captured late"
+    return text
+
+
+def what_changed(change: dict) -> str:
     if change["change_type"] == "new":
         return f"{change['period']}: first value {number(change['value'])}"
     if change["change_type"] == "first_held":
@@ -108,8 +119,7 @@ def render(feed: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
-def write(week: str | None = None, folder: Path = config.ROOT / "feed") -> Path:
-    week = week or default_week(datetime.now(UTC).date())
+def write(week: str, folder: Path = FOLDER) -> Path:
     feed = build(week)
     folder.mkdir(parents=True, exist_ok=True)
     target = folder / f"{week}.json"
@@ -119,5 +129,24 @@ def write(week: str | None = None, folder: Path = config.ROOT / "feed") -> Path:
     return target
 
 
+def write_missing(folder: Path = FOLDER, today: date | None = None) -> list[Path]:
+    """Write every finished week that has no feed, so a run GitHub drops is made up later."""
+    [row] = db.query(
+        "select min(fetched_at) as first from vintages where vintage_origin='observed'"
+    )
+    if row["first"] is None:
+        return []
+    last, _ = bounds(default_week(today or datetime.now(UTC).date()))
+    day = row["first"].date()
+    written = []
+    while day < (last + timedelta(days=7)).date():
+        year, number, _ = day.isocalendar()
+        week = f"{year}-W{number:02d}"
+        if not (folder / f"{week}.json").exists():
+            written.append(write(week, folder))
+        day += timedelta(days=7)
+    return written
+
+
 if __name__ == "__main__":
-    print(write(sys.argv[1] if len(sys.argv) > 1 else None))
+    print(write(sys.argv[1]) if len(sys.argv) > 1 else write_missing())

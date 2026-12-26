@@ -42,8 +42,15 @@ select
     (p.history[-1] - p.history[1]) / nullif(abs(p.history[1]), 0) as relative_change,
     p.period = n.newest_period as first_release_seen,
     -- A period that only appears in the newest release has had no chance to be revised.
-    p.first_published_at < r.published_at as had_later_release
+    p.first_published_at < r.published_at as had_later_release,
+    -- Revised, but by no more than the source's own rounding could explain.
+    coalesce(
+        p.vintage_count > 1 and s.rounding > 0
+        and abs(p.history[-1] - p.history[1]) <= s.rounding + 1e-9,
+        false
+    ) as within_rounding
 from per_period as p
 inner join release_newest as n
     on n.series_id = p.series_id and n.published_at = p.first_published_at
 inner join latest_release as r on r.series_id = p.series_id
+inner join {{ source('capture', 'series') }} as s on s.series_id = p.series_id

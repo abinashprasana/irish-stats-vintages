@@ -64,22 +64,29 @@ def new_rows(
     return rows
 
 
-def history_rows(latest: Latest, parsed: list[Row], fetched_at: datetime) -> list[Row]:
+def history_rows(
+    latest: Latest, parsed: list[Row], fetched_at: datetime, previous_fetch: datetime | None
+) -> list[Row]:
     """The rows to append from a source's own history, which repeats every older edition.
 
     A version is new if its value differs from the last one stored for its period at an
-    earlier time. An edition dated after our fetch is capped at the fetch time.
+    earlier time. An edition dated after our fetch is capped at the fetch time, and one dated
+    before our previous look was not there then, so it is dated now. Editions already stored
+    are skipped by date, so an answer that is missing the newest edition changes nothing.
     """
-    rows = []
+    rows = {}
     for period, value, published_at in parsed:
         published_at = min(published_at, fetched_at)
         previous = latest.get(period)
         if previous and published_at <= previous[1]:
             continue  # already stored, from an earlier capture of the same history
         if previous is None or value != previous[0]:
-            rows.append((period, value, published_at))
+            seen_before = previous_fetch is not None and published_at <= previous_fetch
+            stamp = fetched_at if seen_before else published_at
+            # Keyed by time: if two late editions get the same one, the newer edition wins.
+            rows[period, stamp] = value
             latest[period] = (value, published_at)
-    return rows
+    return [(period, value, stamp) for (period, stamp), value in rows.items()]
 
 
 def path_for(data: Path, series_id: str, fetched_at: datetime) -> Path:

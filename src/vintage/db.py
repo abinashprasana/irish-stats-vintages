@@ -13,7 +13,7 @@ def path() -> Path:
     return Path(os.environ.get("VINTAGE_DATA") or config.DATA) / "vintage.duckdb"
 
 
-def query(sql: str, parameters: list | None = None) -> list[dict]:
+def query(sql: str, parameters: list | dict | None = None) -> list[dict]:
     """Rows as dicts. Stored times are UTC without a zone, so the zone is put back here."""
     with duckdb.connect(str(path()), read_only=True) as connection:
         cursor = connection.execute(sql, parameters or [])
@@ -28,20 +28,25 @@ def query(sql: str, parameters: list | None = None) -> list[dict]:
 
 
 def changes(since: datetime, until: datetime | None = None) -> list[dict]:
-    """Changes the sources published between two UTC times.
+    """Changes the sources published between two UTC times, and late ones first seen then.
 
-    Windowed on publication, not on when this archive noticed: changes found by comparing an old
-    archived copy with a new capture happened some time in between, not in the week we saw them.
-    Each series' first capture is left out, as it is where the record starts.
+    A change belongs to one window only: the one it was published in if we captured it before
+    that window closed, otherwise the one we captured it in, marked late. So splitting time into
+    weeks reports each change exactly once, however long a capture was down.
+
+    Changes found by comparing an old archived copy with the first daily capture happened some
+    time in between, so they are never late, only listed if published in the window. Each
+    series' first capture is left out, as it is where the record starts.
     """
     return query(
         "select d.series_id, c.title, c.unit, d.period, d.change_type, d.previous_value, "
-        "d.previous_published_at, "
-        "d.value, d.published_at, d.fetched_at "
+        "d.previous_published_at, d.value, d.published_at, d.fetched_at, d.within_rounding, "
+        "d.published_at < $since as late "
         "from mart_release_diff as d join mart_series_catalogue as c using (series_id) "
-        "where not d.is_first_capture and d.published_at >= ? and d.published_at < ? "
+        "where not d.is_first_capture and d.fetched_at < $until "
+        "and (d.published_at >= $since or (d.seen_by_daily_capture and d.fetched_at >= $since)) "
         "order by d.published_at, d.series_id, d.period",
-        [since, until or datetime.max],
+        {"since": since, "until": until or datetime.max},
     )
 
 

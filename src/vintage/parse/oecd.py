@@ -1,7 +1,8 @@
 """Every published version of one OECD series, from its editions.
 
-Each edition is a full snapshot. A period gets a row in the first edition that shows it and in
-every later edition where its value differs from the one before.
+Each edition is a full snapshot, and every value in it is returned. Dropping the values that
+repeat an earlier edition is left to the store, which knows what is already held: a value that
+changes and changes back inside one edition's month looks like a repeat from here.
 
 transform "growth" compares each period with the previous one inside the same edition. Index
 rebases and the yearly re-referencing of volume figures move a whole edition by the same ratio,
@@ -48,13 +49,9 @@ def parse_editions(body: bytes, transform: str, decimals: int | None = None) -> 
     elif transform != "level":
         raise SchemaError(f"unknown transform {transform!r}")
 
-    last: dict[str, float] = {}
-    found = []
-    for edition in sorted(editions):
-        published_at = utc_naive(edition_end(edition))
-        for period, value in sorted(editions[edition].items()):
-            if last.get(period) != value:
-                found.append((period, value, published_at))
-                last[period] = value
-    found.sort(key=lambda row: (row[0], row[2]))
-    return parse.frame([p for p, _, _ in found], [v for _, v, _ in found], [s for _, _, s in found])
+    found = sorted(
+        (period, utc_naive(edition_end(edition)), value)
+        for edition, values in editions.items()
+        for period, value in values.items()
+    )
+    return parse.frame([p for p, _, _ in found], [v for _, _, v in found], [s for _, s, _ in found])

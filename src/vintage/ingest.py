@@ -41,6 +41,7 @@ def ingest_series(data: Path, entry: dict) -> int:
                 observations.latest(data, entry["id"]),
                 [(p, v, s.to_pydatetime()) for p, v, s in parsed.itertuples(index=False)],
                 fetched_at,
+                observations.previous_fetch(data, entry["id"]),
             )
             observations.append(
                 data, entry["id"], "oecd", fetched_at, payload["sha256"], rows, "source_history"
@@ -100,11 +101,13 @@ def export_series(data: Path, series: list[dict]) -> None:
     records = [
         {"series_id": s["id"], "last_seen": last_seen(data, s)}
         | {c: (s.get(c) or "").strip() or None for c in columns}
+        | {"rounding": s.get("rounding", 0.0)}
         for s in series
     ]
     schema = pa.schema(
         [("series_id", pa.string()), ("last_seen", pa.timestamp("us"))]
         + [(c, pa.string()) for c in columns]
+        + [("rounding", pa.float64())]
     )
     data.mkdir(parents=True, exist_ok=True)
     pq.write_table(pa.Table.from_pylist(records, schema=schema), data / "series.parquet")

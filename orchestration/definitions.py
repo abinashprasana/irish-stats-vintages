@@ -97,7 +97,7 @@ def capture_health(raw_cso: dict, raw_ecb: dict, raw_oecd: dict) -> None:
 
 @asset(deps=[AssetKey("mart_release_diff"), AssetKey("mart_series_catalogue")])
 def weekly_feed() -> MaterializeResult:
-    return MaterializeResult(metadata={"file": str(weekly.write())})
+    return MaterializeResult(metadata={"files": [str(p) for p in weekly.write_missing()]})
 
 
 feed_only = AssetSelection.assets(weekly_feed)
@@ -116,6 +116,6 @@ defs = Definitions(
     # CSO releases carry an 11:00 UTC stamp, so run after that.
     schedules=[
         ScheduleDefinition(job=daily, cron_schedule="30 12 * * *"),
-        ScheduleDefinition(job=rebuild_and_feed, cron_schedule="0 6 * * 1"),
+        ScheduleDefinition(job=rebuild_and_feed, cron_schedule="17 6 * * 1"),
     ],
 )

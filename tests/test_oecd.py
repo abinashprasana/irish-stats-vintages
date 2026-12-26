@@ -10,6 +10,7 @@ from vintage.ingest import ingest
 from vintage.parse.oecd import parse_editions, previous
 from vintage.sources.oecd import check, edition_end
 from vintage.store import raw
+from vintage.store.observations import history_rows
 from vintage.store.schema import HISTORY
 
 HEAD = "REF_AREA,FREQ,MEASURE,UNIT_MEASURE,ACTIVITY,EDITION,TIME_PERIOD,OBS_VALUE,DECIMALS\n"
@@ -18,6 +19,10 @@ HEAD = "REF_AREA,FREQ,MEASURE,UNIT_MEASURE,ACTIVITY,EDITION,TIME_PERIOD,OBS_VALU
 def csv_body(rows: list[tuple[str, str, str]], key="IRL,M,UNEMP,PT_LF,_T", decimals="1") -> bytes:
     lines = [f"{key},{edition},{period},{value},{decimals}" for edition, period, value in rows]
     return (HEAD + "\n".join(lines) + "\n").encode()
+
+
+def stored(parsed) -> list[tuple]:
+    return [(p, v, s.to_pydatetime()) for p, v, s in parsed.itertuples(index=False)]
 
 
 @pytest.mark.parametrize(
@@ -38,7 +43,7 @@ def test_edition_is_dated_at_the_end_of_its_month():
     assert edition_end("202412") == datetime(2024, 12, 31, 23, 59, 59, tzinfo=UTC)
 
 
-def test_levels_keep_each_change_and_drop_float_noise():
+def test_the_store_keeps_each_change_and_drops_repeats_and_float_noise():
     body = csv_body(
         [
             ("202403", "2024-01", "4.5"),
@@ -49,7 +54,8 @@ def test_levels_keep_each_change_and_drop_float_noise():
     )
     found = parse_editions(body, "level")
     HISTORY.validate(found)
-    assert [(v, s.strftime("%Y%m")) for _, v, s in found.itertuples(index=False)] == [
+    rows = history_rows({}, stored(found), datetime(2026, 11, 2), None)
+    assert [(v, s.strftime("%Y%m")) for _, v, s in rows] == [
         (4.5, "202403"),
         (4.6, "202405"),
         (4.5, "202406"),
@@ -74,6 +80,7 @@ def test_growth_is_computed_inside_each_edition_so_a_rebase_is_not_a_revision():
     found = parse_editions(body, "growth", 2)
     assert [(p, v, s.strftime("%Y%m")) for p, v, s in found.itertuples(index=False)] == [
         ("2024-Q1", 2.0, "202405"),
+        ("2024-Q1", 2.0, "202408"),
         ("2024-Q1", 1.5, "202411"),
     ]
 
@@ -156,3 +163,40 @@ def test_history_counts_as_first_releases_seen(archive):
     ]
     assert origins == [("source_history",)]
     assert status == [("source_history",)]
+
+
+NOVEMBER = ("202611", "2026-10", "4.8")
+
+
+def load(latest, rows, day, previous_day):
+    previous = datetime(2026, 12, previous_day) if previous_day else None
+    parsed = stored(parse_editions(csv_body(rows), "level"))
+    return history_rows(latest, parsed, datetime(2026, 12, day), previous)
+
+
+def test_an_edition_changed_back_within_its_month_is_recorded():
+    latest = {}
+    load(latest, [NOVEMBER, ("202612", "2026-10", "5.0")], 13, None)
+    back = load(latest, [NOVEMBER, ("202612", "2026-10", "4.8")], 20, 13)
+    assert back == [("2026-10", 4.8, datetime(2026, 12, 20))]
+
+
+def test_an_edition_that_vanishes_and_returns_is_not_a_revision():
+    """The OECD did this with the December 2026 retail edition on 14 and 19 December."""
+    latest = {}
+    both = [NOVEMBER, ("202612", "2026-10", "5.0")]
+    assert len(load(latest, both, 13, None)) == 2
+    assert load(latest, [NOVEMBER], 14, 13) == []
+    assert load(latest, both, 18, 14) == []
+
+
+def test_an_edition_dated_before_our_last_look_is_dated_now():
+    """On the 5th it was not there, so it cannot be said to have been known since November."""
+    latest = {}
+    october = ("202610", "2026-09", "4.7")
+    load(latest, [october], 5, None)
+    late = load(latest, [october, NOVEMBER, ("202611", "2026-09", "4.9")], 8, 5)
+    assert late == [
+        ("2026-09", 4.9, datetime(2026, 12, 8)),
+        ("2026-10", 4.8, datetime(2026, 12, 8)),
+    ]

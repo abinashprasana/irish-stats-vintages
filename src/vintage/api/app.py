@@ -11,6 +11,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 
 from vintage import config, db
+from vintage import revisions as measured
 from vintage.api import models
 
 app = FastAPI(
@@ -135,6 +136,19 @@ def history(series_id: SeriesId):
     return entry | {"vintages": rows}
 
 
+def horizons(series_id: str, unit: str, min_periods: int) -> list[dict]:
+    rows = db.query(
+        "select months, list(first_value order by period) as first, "
+        "list(later_value order by period) as later from mart_revision_horizons "
+        "where series_id = ? group by months having count(*) >= ? order by months",
+        [series_id, min_periods],
+    )
+    growth = unit == "PCCH" or unit.startswith("% change")
+    return [
+        {"months": r["months"]} | measured.measures(r["first"], r["later"], growth) for r in rows
+    ]
+
+
 @app.get("/series/{series_id}/revisions", response_model=models.Revisions)
 def revisions(series_id: SeriesId):
     """How first releases compare with the latest values. No band without enough history."""
@@ -154,6 +168,7 @@ def revisions(series_id: SeriesId):
             ),
             "summary": None,
             "band": None,
+            "horizons": [],
         }
     counted = (
         "from mart_revisions where series_id = ? and first_release_seen and had_later_release "
@@ -161,6 +176,7 @@ def revisions(series_id: SeriesId):
     )
     [summary] = db.query(
         "select count(*) as periods, count(*) filter (where vintage_count > 1) as revised_periods, "
+        "count(*) filter (where within_rounding) as within_rounding, "
         "avg(absolute_change) as mean_revision, "
         f"avg(abs(absolute_change)) as mean_absolute_revision {counted}",
         [series_id],
@@ -181,12 +197,13 @@ def revisions(series_id: SeriesId):
         "band_status": "ok" if enough else "insufficient_history",
         "summary": summary if summary["periods"] else None,
         "band": band,
+        "horizons": horizons(series_id, entry["unit"] or "", rule["min_periods"]),
     }
 
 
 @app.get("/feed/changes", response_model=models.Changes)
 def feed_changes(since: date):
-    """Changes the sources published on or after a date."""
+    """Changes the sources published on or after a date, or that were captured late since then."""
     start = datetime.combine(since, time.min)
     return {
         "since": since,

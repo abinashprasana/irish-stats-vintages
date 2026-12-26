@@ -127,6 +127,9 @@ series:
     start: "2015-01"
     transform: growth
     decimals: 1
+    # The index has one decimal, so rounding alone can move its growth by a step of 0.1. On
+    # 26 December 2026 it could explain 717 of the 1,750 changes between editions.
+    rounding: 0.1
     unit: "% change on previous month"
     frequency: monthly
     title: Retail trade volume, % change on previous month, computed from each OECD edition
