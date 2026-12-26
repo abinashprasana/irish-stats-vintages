@@ -2,8 +2,9 @@ name: weekly_feed
 
 on:
   schedule:
-    # Mondays, so the week that has just ended is reported.
-    - cron: "0 6 * * 1"
+    # Mondays, so the week that has just ended is reported. GitHub delays or drops runs most
+    # often at the start of the hour. A dropped week is written by the next run.
+    - cron: "17 6 * * 1"
   workflow_dispatch:
 
 permissions:
@@ -12,6 +13,7 @@ permissions:
 concurrency:
   group: data-commits
   cancel-in-progress: false
+  queue: max
 
 jobs:
   feed:
@@ -20,13 +22,16 @@ jobs:
       VINTAGE_DATA: ${{ github.workspace }}/data
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The branch as it is now, not when this run joined the queue.
+          ref: ${{ github.ref_name }}
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --frozen --no-dev
       - run: uv run --no-dev dbt parse --project-dir dbt --profiles-dir dbt
       # No capture here: the database is rebuilt from what the daily runs committed.
       - run: >
           uv run --no-dev dagster asset materialize -f orchestration/definitions.py
-          --select "capture/observations,capture/series,stg_cso,stg_ecb,stg_oecd,vintages,mart_asof,mart_release_diff,mart_revisions,mart_series_catalogue,weekly_feed"
+          --select "capture/observations,capture/series,stg_cso,stg_ecb,stg_oecd,vintages,mart_asof,mart_release_diff,mart_revisions,mart_revision_horizons,mart_series_catalogue,weekly_feed"
       - name: Commit the feed
         run: |
           git config user.name "abinashprasana"
@@ -36,3 +41,6 @@ jobs:
           git commit -m "feed: weekly changes $(date -u +%F)"
           git pull --rebase
           git push
+      # The daily job cannot notice that it has stopped running. This one can.
+      - name: Fail if daily capture has stopped
+        run: uv run --no-dev dbt source freshness --project-dir dbt --profiles-dir dbt

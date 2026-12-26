@@ -1,4 +1,3 @@
-# Not yet run on GitHub, so this workflow is unverified.
 # Scheduled workflows run only on the default branch and are best effort.
 name: daily_capture
 
@@ -13,6 +12,8 @@ permissions:
 concurrency:
   group: data-commits
   cancel-in-progress: false
+  # Wait in line. By default a newer waiting run cancels an older one, losing that capture.
+  queue: max
 
 jobs:
   capture:
@@ -22,10 +23,13 @@ jobs:
       VINTAGE_DATA: ${{ github.workspace }}/data
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The branch as it is now, not when this run joined the queue.
+          ref: ${{ github.ref_name }}
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --frozen --no-dev
       - run: uv run --no-dev dbt parse --project-dir dbt --profiles-dir dbt
-      - run: uv run --no-dev dagster asset materialize -f orchestration/definitions.py --select "raw_cso,raw_ecb,raw_oecd,capture/observations,capture/series,stg_cso,stg_ecb,stg_oecd,vintages,mart_asof,mart_release_diff,mart_revisions,mart_series_catalogue,capture_health"
+      - run: uv run --no-dev dagster asset materialize -f orchestration/definitions.py --select "raw_cso,raw_ecb,raw_oecd,capture/observations,capture/series,stg_cso,stg_ecb,stg_oecd,vintages,mart_asof,mart_release_diff,mart_revisions,mart_revision_horizons,mart_series_catalogue,capture_health"
       - name: Fail if a source has not been heard from
         run: uv run --no-dev dbt source freshness --project-dir dbt --profiles-dir dbt
       # Commit even when something failed: what was fetched and the run record both matter.
