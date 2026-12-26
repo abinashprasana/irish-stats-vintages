@@ -19,3 +19,5 @@ web/node_modules/
 web/dist/
 web/.env.local
 web/dist-rehearsal/
+# Written by python -m vintage.site when the website is built
+web/public/data/

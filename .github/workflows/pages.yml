@@ -5,7 +5,13 @@ name: pages
 on:
   push:
     branches: [main]
-    paths: ["web/**", ".github/workflows/pages.yml"]
+    paths: ["web/**", "src/**", "dbt/**", "config/**", ".github/workflows/pages.yml"]
+  # The site carries its own copy of the figures, so it is built again after every data commit.
+  # Commits made by a workflow do not start this one by themselves.
+  workflow_run:
+    workflows: [daily_capture, weekly_feed]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -27,6 +33,19 @@ jobs:
         working-directory: web
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The branch as it is now: a run started by a capture would otherwise miss its commit.
+          ref: ${{ github.ref_name }}
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Write the figures the site shows
+        working-directory: .
+        env:
+          VINTAGE_DATA: ${{ github.workspace }}/data
+        run: |
+          uv sync --frozen --no-default-groups
+          uv run --no-default-groups python -m vintage.ingest
+          uv run --no-default-groups dbt build --project-dir dbt --profiles-dir dbt
+          uv run --no-default-groups python -m vintage.site web/public/data
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24

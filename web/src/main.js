@@ -1,7 +1,6 @@
-import "@fontsource-variable/bricolage-grotesque";
-import "@fontsource/ibm-plex-mono/400.css";
-import "@fontsource/ibm-plex-mono/500.css";
-import "./styles/tokens.css";
+import "@fontsource-variable/literata/opsz.css";
+import "@fontsource-variable/schibsted-grotesk";
+import "./styles/bog.css";
 import { mount } from "svelte";
 import App from "./App.svelte";
 

@@ -29,15 +29,14 @@
 <br/>
 [![Svelte](https://img.shields.io/badge/Svelte-5-FF3E00?style=for-the-badge&logo=svelte&logoColor=white)](https://svelte.dev)
 [![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vite.dev)
-[![GSAP](https://img.shields.io/badge/GSAP-motion-0AE448?style=for-the-badge)](https://gsap.com)
-[![D3](https://img.shields.io/badge/D3-charts-F9A03C?style=for-the-badge)](https://d3js.org)
+[![three.js](https://img.shields.io/badge/three.js-3D%20ground-1e1517?style=for-the-badge&logo=threedotjs&logoColor=white)](https://threejs.org)
 <br/>
 [![CSO](https://img.shields.io/badge/data-CSO%20Ireland-169B62?style=flat-square)](https://data.cso.ie)
 [![ECB](https://img.shields.io/badge/data-ECB-003299?style=flat-square)](https://data.ecb.europa.eu)
 [![OECD](https://img.shields.io/badge/data-OECD-0B3C6B?style=flat-square)](https://data-explorer.oecd.org)
 [![Internet Archive](https://img.shields.io/badge/data-Internet%20Archive-555555?style=flat-square&logo=internetarchive&logoColor=white)](https://web.archive.org)
 <br/>
-[![Tests](https://img.shields.io/badge/tests-89%20Python%20%C2%B7%208%20web%20%C2%B7%2034%20dbt-2ea44f?style=flat-square)](tests/)
+[![Tests](https://img.shields.io/badge/tests-91%20Python%20%C2%B7%2017%20web%20%C2%B7%2034%20dbt-2ea44f?style=flat-square)](tests/)
 [![Last commit](https://img.shields.io/github/last-commit/abinashprasana/irish-stats-vintages?style=flat-square&label=last%20capture%20or%20change)](https://github.com/abinashprasana/irish-stats-vintages/commits/main)
 
 <br/>
@@ -70,7 +69,7 @@ https://github.com/user-attachments/assets/a8a0e4dc-8c90-458e-b334-aef93dae19df
 
 </div>
 
-A walk through the live site, API and GitHub in under 4 minutes, recorded as it runs:
+A walk through the site, API and GitHub in under 4 minutes. It was recorded before the website was redesigned in December 2026, so the site looks different now:
 
 **The problem** · **Two dates on every number** · **The biggest revision on record** · **The time machine**, dragged back to 31 January 2017 · **How far first figures move** · **What changed this week** · **The API** answering *"what was known on 1 May 2017?"* · **GitHub Actions** capturing the sources every day
 
@@ -100,11 +99,11 @@ xychart-beta
 
 | | Where | What you can do |
 |:--:|:--|:--|
-| 🖥️ | **[Website](https://abinashprasana.github.io/irish-stats-vintages/)** | Drag a date slider back through time and watch each chart redraw with only what had been published by then. See the biggest revision on record and how much first figures usually move. |
+| 🖥️ | **[Website](https://abinashprasana.github.io/irish-stats-vintages/)** | Dig down through every published version of a figure, laid one on another like peat, and read what was known on any date. See one GDP figure change 45 times, and how far first figures usually move. |
 | 🔌 | **[API](https://vintage-api-fv9r.onrender.com/docs)** | Ask the same questions yourself. No key, read only. |
 | 📰 | **[Weekly feed](feed/)** | A JSON and Markdown summary of what the sources changed each week. |
 
-<sub>💤 The API runs on a free server that sleeps when nobody uses it, so the first visit after a quiet spell can take about a minute.</sub>
+<sub>💤 The API runs on a free server that sleeps when nobody uses it, so its first answer after a quiet spell can take about a minute. The website doesn't wait for it.</sub>
 
 ---
 
@@ -216,14 +215,15 @@ flowchart LR
     end
 
     API["🔌 API<br/>FastAPI on Render"]:::out
-    WEB["🖥️ Website<br/>Svelte on GitHub Pages"]:::out
+    WEB["🖥️ Website<br/>Svelte and three.js on GitHub Pages"]:::out
     FEED["📰 Weekly feed"]:::out
 
     CSO --> CAP
     ECB --> CAP
     OECD --> CAP
     IA -.-> ING
-    DBT --> API --> WEB
+    DBT --> API
+    DBT --> WEB
     DBT --> FEED
 ```
 
@@ -336,9 +336,9 @@ The as-of rule is written once, as a DuckDB table macro, and the database models
 
 | Layer | What it covers | Count |
 |:--|:--|--:|
-| 🐍 Python (pytest, Hypothesis) | Capture, parsing of JSON-stat and SDMX, the dating rules, the as-of query as property tests, OECD editions, archive loading, revision measures, the weekly feed, every endpoint, CORS and headers | **89** |
+| 🐍 Python (pytest, Hypothesis) | Capture, parsing of JSON-stat and SDMX, the dating rules, the as-of query as property tests, OECD editions, archive loading, revision measures, the weekly feed, every endpoint, CORS and headers, the files the website reads | **91** |
 | 🧱 dbt | Checks that values are present, unique and from the allowed list, on the models and sources | **34** |
-| 🧩 Web (Vitest) | Number, period and unit formatting, and day counting | **8** |
+| 🧩 Web (Vitest) | What was known on a day, first releases, the shape of the ground, the wind, and how figures are written | **17** |
 
 CI runs them all, plus lint and a production build of the site, on every push. No test calls a live source.
 
@@ -410,12 +410,12 @@ uv run dbt build --project-dir dbt --profiles-dir dbt
 uv run uvicorn vintage.api.app:app --port 8770
 ```
 
-The website, pointed at that API:
+The website carries its own copy of the figures, written from the database built above:
 
 ```bash
+uv run python -m vintage.site web/public/data
 cd web
 npm install
-echo VITE_API_URL=http://127.0.0.1:8770 > .env.local
 npm run dev
 ```
 
@@ -443,6 +443,7 @@ irish-stats-vintages/
 │   ├── 🗂️ store/          raw answers, append-only values, schemas
 │   ├── 🔌 api/            the FastAPI app
 │   ├── 📰 feed/           the weekly feed
+│   ├── 🖥️ site.py         the files the website reads
 │   ├── 📥 capture.py      one capture of every source
 │   ├── 🧮 ingest.py       raw answers into values
 │   └── 🏛️ backfill.py     Internet Archive copies, run once

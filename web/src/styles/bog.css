@@ -1,0 +1,149 @@
+/* The page is a descent: morning light at the top, clay at the bottom. */
+:root {
+  --sky: #b9cbd6;
+  --mist: #eef0ea;
+  --ink: #16211f;
+  --peat: #4a2c24;
+  --deep: #1e1517;
+  --low: #281b19;
+  --cotton: #f6f4ec;
+  --lichen: #c9c3b2;
+  --asphodel: #f2b51d; /* what is known now. Never text on a light ground. */
+  --heather: #7a2e5c; /* what was first published */
+  --heather-light: #e08cbb;
+  --moss: #4e5b1f;
+
+  --display: "Literata Variable", Georgia, serif;
+  --text: "Schibsted Grotesk Variable", system-ui, sans-serif;
+  --gutter: clamp(18px, 4.4vw, 72px);
+  --settle: cubic-bezier(0.22, 1, 0.36, 1);
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+  background: var(--deep);
+  color: var(--cotton);
+  font: 400 17px/1.55 var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1,
+h2 {
+  font-family: var(--display);
+  font-weight: 560;
+  letter-spacing: -0.022em;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
+}
+:focus-visible {
+  outline: 3px solid var(--asphodel);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* Below the surface, every section shares one measure and one way of opening. */
+main > section:not(.surface) {
+  padding: clamp(80px, 13svh, 150px) var(--gutter);
+}
+main > section h2 {
+  max-width: 17ch;
+  font-size: clamp(38px, 5vw, 78px);
+}
+main > section .lede {
+  max-width: 52ch;
+  margin-top: 18px;
+  font-size: clamp(18px, 1.45vw, 22px);
+}
+main > #one-figure {
+  padding: 0;
+}
+input[type="range"] {
+  width: 100%;
+  height: 34px;
+  margin: 0;
+  accent-color: var(--asphodel);
+  cursor: pointer;
+}
+a {
+  color: var(--cotton);
+  text-underline-offset: 4px;
+}
+.button,
+.pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 4px;
+  font: 600 15px/1 var(--text);
+  text-decoration: none;
+  cursor: pointer;
+}
+.button {
+  background: var(--asphodel);
+  color: var(--ink);
+}
+.button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.pill {
+  padding-inline: 14px;
+  background: rgb(246 244 236 / 0.09);
+  color: var(--cotton);
+  font-weight: 500;
+  transition: background 160ms;
+}
+.pill:hover {
+  background: rgb(246 244 236 / 0.18);
+}
+.pill[aria-pressed="true"] {
+  background: var(--cotton);
+  color: var(--ink);
+}
+
+/* Peat all the way down, a little warmer towards the clay. */
+main {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1000' height='600'%3E%3Cfilter id='f' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.02 .11' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .62  0 0 0 0 .4  0 0 0 0 .3  .17 0 0 0 -.055'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E"),
+    linear-gradient(var(--deep) 30%, var(--low) 85%);
+}
+/* Room at the side for the depth marks and their names. */
+@media (min-width: 1100px) {
+  main > section:not(.surface) {
+    --right: 176px;
+    padding-right: var(--right);
+  }
+  main > #one-figure {
+    padding-right: 0;
+  }
+  main > #one-figure .stage {
+    padding-right: 176px;
+  }
+}
+@media (max-width: 700px) {
+  main > section:not(.surface) {
+    padding-block: 60px;
+  }
+}

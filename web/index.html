@@ -3,24 +3,31 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#0e1311" />
+    <meta name="theme-color" content="#b9cbd6" />
     <title>Vintage: what Ireland knew, and when</title>
     <meta
       name="description"
-      content="An open archive of Irish economic statistics that keeps every version it can find, so you can see what was known on any date."
+      content="Irish economic figures get corrected for years, and the old ones disappear. Vintage keeps every version it can find, so you can dig back to any date and see what was known."
     />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke-width='3.5' stroke-linecap='square'%3E%3Crect width='32' height='32' fill='%230e1311' stroke='none'/%3E%3Cpath d='M6 6L16 26' stroke='%23ece6da'/%3E%3Cpath d='M16 26L25 17' stroke='%23ece6da' stroke-opacity='.35'/%3E%3Cpath d='M16 26L27 5' stroke='%23f0532f'/%3E%3C/svg%3E" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke-width='3.5' stroke-linecap='square'%3E%3Crect width='32' height='32' fill='%231e1517' stroke='none'/%3E%3Cpath d='M6 6L16 26' stroke='%23f6f4ec'/%3E%3Cpath d='M16 26L25 17' stroke='%23e08cbb'/%3E%3Cpath d='M16 26L27 5' stroke='%23f2b51d'/%3E%3C/svg%3E" />
     <meta property="og:title" content="Vintage: what Ireland knew, and when" />
-    <meta property="og:description" content="An open archive of Irish economic statistics that keeps every version it can find, so you can see what was known on any date." />
+    <meta property="og:description" content="Irish economic figures get corrected for years, and the old ones disappear. Vintage keeps every version it can find, so you can dig back to any date and see what was known." />
     <meta property="og:type" content="website" />
     <meta property="og:image" content="https://abinashprasana.github.io/irish-stats-vintages/social.png" />
     <meta property="og:image:width" content="1280" />
     <meta property="og:image:height" content="640" />
-    <meta property="og:image:alt" content="The Vintage mark, a V made of one figure printed twice, beside the question: what did Ireland know, and when?" />
+    <meta property="og:image:alt" content="An Irish bog on a misty morning, with the question: what did Ireland know, and when?" />
     <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preload" as="image" href="%BASE_URL%art/bog.webp" media="(min-width: 701px)" fetchpriority="high" />
+    <link rel="preload" as="image" href="%BASE_URL%art/bog-tall.webp" media="(max-width: 700px)" fetchpriority="high" />
   </head>
   <body>
     <div id="app"></div>
+    <noscript>
+      Vintage needs JavaScript to show its figures. The same data is in the
+      <a href="https://vintage-api-fv9r.onrender.com/docs">API</a> and on
+      <a href="https://github.com/abinashprasana/irish-stats-vintages">GitHub</a>.
+    </noscript>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

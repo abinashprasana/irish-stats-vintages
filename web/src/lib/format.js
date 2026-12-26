@@ -1,10 +1,3 @@
-// "2026-09" and "2026-Q2" to the first day of that period, in UTC.
-export function periodDate(period) {
-  const [year, part] = period.split("-");
-  const month = part.startsWith("Q") ? (Number(part.slice(1)) - 1) * 3 : Number(part) - 1;
-  return new Date(Date.UTC(Number(year), month, 1));
-}
-
 const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
 
 export function periodLabel(period) {
@@ -17,42 +10,36 @@ export function dayLabel(iso) {
   return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 }
 
-// Calendar days the archive has run, counting the first day: started yesterday means 2.
-export function daysRunning(firstCapture, now = Date.now()) {
-  const day = (t) => Math.floor(new Date(t).getTime() / 86_400_000);
-  return day(now) - day(firstCapture) + 1;
-}
-
-// The YYYY-MM-DD the API takes, for a moment in UTC.
-export function isoDay(moment) {
-  return new Date(moment).toISOString().slice(0, 10);
-}
-
-export function value(v, unit = "") {
-  if (v === null || v === undefined) return "withdrawn";
-  const digits = Math.abs(v) >= 1000 ? 0 : 1;
-  const text = v.toLocaleString("en-IE", {
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  });
-  return isPercent(unit) ? `${text}%` : text;
-}
-
 export function isPercent(unit = "") {
   return unit === "PCCH" || unit.startsWith("%");
 }
 
-// A revision: the latest value minus the first, in words that fit the unit. Percent series move
-// in percentage points, index series in points, euro series in millions.
+const plain = (n, digits, least = digits) =>
+  Math.abs(n).toLocaleString("en-IE", { minimumFractionDigits: least, maximumFractionDigits: digits });
+const minus = (n) => (n < 0 ? "−" : "");
+
+// GDP growth is held to two decimals, and half of its corrections are smaller than one.
+const decimals = (unit) => (unit.endsWith("previous quarter") ? 2 : 1);
+
+// How a figure is written on the page, with its unit. `exact` is for setting versions side by
+// side, where €17.8 billion twice would hide a change.
+export function value(v, unit = "", exact = false) {
+  if (v === null || v === undefined) return "withdrawn";
+  if (isPercent(unit)) return `${minus(v)}${plain(v, decimals(unit))}%`;
+  if (unit.startsWith("Euro")) {
+    const millions = unit === "Euro Thousand" ? v / 1000 : v;
+    if (exact || Math.abs(millions) < 1000) return `${minus(v)}€${plain(millions, 0)}m`;
+    return `${minus(v)}€${plain(millions / 1000, 1)} billion`;
+  }
+  return `${minus(v)}${plain(v, 1)}`;
+}
+
+// How far a figure moved. Percentages move in points, and money in millions.
 export function change(v, unit = "") {
-  const sign = v > 0 ? "+" : v < 0 ? "−" : "";
-  const size = Math.abs(v);
-  const say = (n, digits) => n.toLocaleString("en-IE", { maximumFractionDigits: digits });
-  if (isPercent(unit)) return `${sign}${say(size, 2)} pp`;
-  if (unit === "Euro Thousand") return `${sign}€${say(size / 1000, 0)}m`;
-  if (unit === "Euro Million") return `${sign}€${say(size, 0)}m`;
-  if (unit.startsWith("Base")) return `${sign}${say(size, 1)} points`;
-  return `${sign}${say(size, 2)}`;
+  const sign = v > 0 ? "+" : minus(v);
+  if (isPercent(unit)) return `${sign}${plain(v, 2, v === 0 ? 0 : decimals(unit))} points`;
+  if (unit.startsWith("Euro")) return `${sign}€${plain(unit === "Euro Thousand" ? v / 1000 : v, 0)}m`;
+  return `${sign}${plain(v, 1, 0)} points`;
 }
 
 // "Consumer Price Index, all items, base ..." to "Consumer Price Index".
@@ -60,9 +47,12 @@ export function shortTitle(title) {
   return title.split(",")[0].replace(/ \(.*\)$/, "");
 }
 
-// Unit labels as the sources write them, made readable.
+// What the numbers are, for a chart's caption.
 export function unitLabel(unit) {
-  if (unit === "PCCH") return "annual % change";
-  if (unit === "%") return "percent";
-  return unit ?? "";
+  if (!unit) return "";
+  if (unit === "PCCH") return "% change on a year earlier";
+  if (unit === "%") return "% of the workforce";
+  if (unit.startsWith("Euro")) return "euro";
+  if (unit.startsWith("Base")) return `index, ${unit.replace(/^Base (Month |Year )?/, "").replace(/ ?= ?/, " = ")}`;
+  return unit;
 }

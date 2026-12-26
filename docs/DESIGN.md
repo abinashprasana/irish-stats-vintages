@@ -167,6 +167,20 @@ changes. Retired
 and replaced series are listed every week. The output depends only on the data and the week, so
 running it twice gives the same files.
 
+## The website's own copy
+
+The site does not ask the API for anything. `python -m vintage.site` writes the catalogue, the
+revision measures, recent changes and each series' full history as small files, about 50 KB
+compressed in all, and they are published with the page. They are made by the API's own functions,
+and a test compares the two, so they cannot disagree. The `pages` workflow runs again after every
+capture.
+
+What was known on a date is then worked out in the browser, which is why digging has no delay.
+
+In the 3D ground each release is a layer. Heights show the shape of the series, not a scale: a
+layer that would cut into the one below, because figures were revised down, rests on it instead.
+The figure beside it is always the exact one.
+
 ## Dagster on cron
 
 Dagster describes the assets and their order. **It is not an always on service here.** Nothing runs
