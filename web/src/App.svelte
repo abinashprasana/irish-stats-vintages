@@ -19,6 +19,8 @@
     { id: "method", name: "Method" },
   ];
 
+  let digs = $state(0); // plays the mark again
+
   let archive = $state.raw(null);
   let failed = $state(false);
   async function load() {
@@ -35,7 +37,9 @@
 
 <a class="skip" href="#dig">Skip to the figures</a>
 <header>
-  <a class="mark" href="#top" aria-label="Vintage, back to the top"><Mark size={26} /> Vintage</a>
+  <a class="mark" href="#top" aria-label="Vintage, back to the top" onpointerenter={() => digs++}>
+    <Mark size={34} run={digs} /> Vintage
+  </a>
   <button onclick={() => (air.still = !air.still)}>{air.still ? "Start the wind" : "Still the wind"}</button>
 </header>
 <Depth places={PLACES} />
@@ -49,7 +53,7 @@
     <Clay {archive} />
   {:else if failed}
     <section>
-      <h2>The rest of the archive didn't load.</h2>
+      <h2>The rest of the archive didn’t load.</h2>
       <p class="lede">It may just be the connection.</p>
       <button class="button" onclick={load}>Try again</button>
     </section>
@@ -76,17 +80,16 @@
     display: flex;
     align-items: center;
     gap: 22px;
-    padding: 16px var(--gutter);
-    --bone: var(--ink);
-    --safelight: var(--heather);
+    padding: 14px var(--gutter);
   }
   .mark {
     display: inline-flex;
     align-items: center;
-    gap: 9px;
-    min-height: 40px;
+    gap: 10px;
+    min-height: 44px;
     color: var(--ink);
-    font: 600 19px/1 var(--text);
+    font: 600 24px/1 var(--display);
+    letter-spacing: -0.015em;
     text-decoration: none;
   }
   header button {

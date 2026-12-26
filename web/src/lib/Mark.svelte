@@ -1,83 +1,56 @@
 <script>
-  // The Vintage mark: a V drawn as one figure printed twice. The left arm is the history both
-  // versions share. On the right, the faint arm is the first release and the orange arm is the
-  // revision, which swings away from it. With `play`, it animates; changing `run` replays it.
+  // With `play`, the ground is flat and then the cut goes down through it. Changing `run` plays it
+  // again.
+  import { bed, dip, LAYERS } from "./mark.js";
   import { reduced } from "./motion.js";
 
   let { size = 32, play = true, run = 0 } = $props();
+  const id = $props.id();
 </script>
 
 {#key run}
-  <svg
-    class:still={reduced || !play}
-    width={size}
-    height={size}
-    viewBox="0 0 32 32"
-    fill="none"
-    stroke-width="2.5"
-    stroke-linecap="square"
-    aria-hidden="true"
-  >
-    <path class="shared" d="M6 6 L16 26" stroke="var(--bone)" />
-    <path class="first" d="M16 26 L25 17" stroke="var(--bone)" />
-    <path class="revised" d="M16 26 L27 5" stroke="var(--safelight)" />
+  <svg class:play={play && !reduced} width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
+    <clipPath id="{id}-round"><circle cx="32" cy="32" r="31" /></clipPath>
+    <g clip-path="url(#{id}-round)">
+      <rect class="deep" y="30" width="64" height="34" />
+      {#each [...LAYERS].reverse() as layer (layer.name)}
+        <path class={layer.name} d={bed(layer)} />
+      {/each}
+      {#each [...LAYERS].reverse() as layer, i (layer.name)}
+        <path class="{layer.name} dip" d={dip(layer)} style="--y: {layer.y}px; --i: {i}" />
+      {/each}
+    </g>
   </svg>
 {/key}
 
 <style>
   svg {
+    display: block;
     flex: none;
-    overflow: visible;
-    --ease: cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .first {
-    opacity: 0.35;
+  .sky {
+    fill: #92b3c1;
   }
-  .revised {
+  .gold {
+    fill: #f2b51d;
+  }
+  .tan {
+    fill: #b9814f;
+  }
+  .deep {
+    fill: #6b4033;
+  }
+  .dip {
     transform-box: view-box;
-    transform-origin: 16px 26px;
+    transform-origin: 32px var(--y);
   }
-  svg:not(.still) .shared {
-    stroke-dasharray: 23;
-    animation: draw 0.35s var(--ease) both;
+  /* The oldest layer gives first, so no layer ever shows through the one beneath it. */
+  .play .dip {
+    animation: dig 900ms cubic-bezier(0.3, 1.45, 0.45, 1) calc(250ms + var(--i) * 90ms) both;
   }
-  svg:not(.still) .first {
-    stroke-dasharray: 13;
-    animation:
-      draw 0.3s var(--ease) 0.35s both,
-      age 0.45s ease-out 0.65s both;
-  }
-  svg:not(.still) .revised {
-    animation: peel 0.45s var(--ease) 0.65s both;
-  }
-  @keyframes draw {
+  @keyframes dig {
     from {
-      stroke-dashoffset: 23;
-    }
-    to {
-      stroke-dashoffset: 0;
-    }
-  }
-  @keyframes age {
-    from {
-      opacity: 1;
-    }
-    to {
-      opacity: 0.35;
-    }
-  }
-  /* The revision starts on top of the first release and swings up to the latest value. */
-  @keyframes peel {
-    from {
-      opacity: 0;
-      transform: rotate(17.35deg);
-    }
-    25% {
-      opacity: 1;
-    }
-    to {
-      opacity: 1;
-      transform: rotate(0deg);
+      transform: scaleY(0);
     }
   }
 </style>

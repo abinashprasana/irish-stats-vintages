@@ -2,6 +2,7 @@
   // The bottom of the page: how the archive works, what it can't tell you, and where it's from.
   import { onMount } from "svelte";
   import { dayLabel } from "../lib/format.js";
+  import Mark from "../lib/Mark.svelte";
   import { reduced } from "../lib/motion.js";
 
   let { archive } = $props();
@@ -11,6 +12,8 @@
   let canvas;
   let relic;
   let ready = $state(false);
+  let sign;
+  let seen = $state(0); // the mark digs again each time the end of the page comes into view
   let dragged = 0;
   let held = null;
 
@@ -31,8 +34,11 @@
       { rootMargin: "700px" },
     );
     near.observe(canvas);
+    const end = new IntersectionObserver(([entry]) => entry.isIntersecting && seen++);
+    end.observe(sign);
     return () => {
       near.disconnect();
+      end.disconnect();
       relic?.destroy();
     };
   });
@@ -82,7 +88,7 @@
         Nothing underneath is touched.
       </p>
       <p>
-        Every value has two dates: the period it describes, and the day it became known. That's what
+        Every value has two dates: the period it describes, and the day it became known. That’s what
         lets you stand on any date and look around.
       </p>
       <p>
@@ -91,15 +97,15 @@
       </p>
     </div>
     <div>
-      <h3>What this can't tell you</h3>
+      <h3>What this can’t tell you</h3>
       <p>
-        Daily checks began on {dayLabel(archive.summary.first_capture)}. Before that, the CSO's history
+        Daily checks began on {dayLabel(archive.summary.first_capture)}. Before that, the CSO’s history
         is whatever the Internet Archive happened to save, so there are gaps, and five of its tables
         are covered.
       </p>
       <p>
-        The OECD's editions go back to 2015 but give only a month, so each is dated to that month's
-        end. Its figures for Ireland can differ from the CSO's own.
+        The OECD’s editions go back to 2015 but give only a month, so each is dated to that month’s
+        end. Its figures for Ireland can differ from the CSO’s own.
       </p>
       <p>
         A figure that changes and changes back between two checks is never seen. The two OECD growth
@@ -123,6 +129,7 @@
     </div>
   </div>
   <footer>
+    <p class="sign" bind:this={sign}><Mark size={56} run={seen} /> Vintage</p>
     <p>Made by <a href="https://github.com/abinashprasana">Abinash Prasana Selvanathan</a></p>
     <a href="#top">Back up to the surface</a>
   </footer>
@@ -183,7 +190,8 @@
   a {
     color: inherit;
   }
-  .links {
+  .columns .links {
+    margin-top: 24px;
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
@@ -197,9 +205,19 @@
     color: var(--ink);
     box-shadow: inset 0 0 0 1.5px var(--ink);
   }
+  .sign {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-basis: 100%;
+    margin-bottom: 8px;
+    font: 600 40px/1 var(--display);
+    letter-spacing: -0.02em;
+  }
   footer {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     justify-content: space-between;
     gap: 12px 32px;
     margin-top: 88px;

@@ -1,22 +1,30 @@
 # The Vintage mark
 
-A V drawn as data. The left arm is a figure's history. The right side is the same figure printed
-twice: the faint arm is its first release, and the orange arm is the revision on top. Vintage
-keeps both.
+A V dug down through the ground. Sky fills the cut. The gold line along its edge is the newest
+layer, which is what's known now, and the older layers lie under it. The circle is a core seen
+from the end.
 
-When it moves, the left arm draws first, then the first release, which fades as it ages. Then the
-revision swings up and away from it. Under reduced motion it shows the final state.
+When it moves, the ground starts flat and the cut goes down through it, once, in a little over a
+second. The oldest layer gives first. Under reduced motion it is simply there. On the website it
+plays on arrival, when you point at it, and again at the bottom of the page.
 
 | File | Use |
 |---|---|
-| `logo-dark.svg` | Mark and name for dark backgrounds, animated once |
-| `logo-light.svg` | Mark and name for light backgrounds, animated once |
-| `mark.svg` | Mark alone on ink, still. For avatars and icons |
+| `logo-light.svg`, `logo-dark.svg` | Mark and name for light and dark backgrounds, animated once |
+| `mark.svg` | Mark alone, still. Works on light and dark, down to 16 px |
+| `mark-one-colour.svg` | For print, stamps and anywhere with a single colour. Takes the colour of the text around it |
+| `icon-512.png` | Square, for profile pictures |
 
-The logo files embed Bricolage Grotesque (SIL Open Font License), because an SVG shown as an
-image cannot load fonts from elsewhere.
+The name is Literata SemiBold turned into shapes, so the files need no font. Leave clear space of
+a quarter of the mark's height around it. The shape is worked out in `web/src/lib/mark.js`: every
+layer is as thick on the slope as on the flat.
 
-The logo files use ink `#0e1311`, bone `#ece6da` and orange `#f0532f`.
+| Part | Hex |
+|---|---|
+| Sky | `#92b3c1` |
+| Newest layer | `#f2b51d` |
+| Older peat | `#b9814f`, `#6b4033` |
+| Name | `#16211f` on light, `#f6f4ec` on dark |
 
 ## The website
 
