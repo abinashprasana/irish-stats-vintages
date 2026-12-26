@@ -11,6 +11,7 @@ import {
   InstancedBufferAttribute,
   InstancedMesh,
   LinearFilter,
+  LinearMipmapLinearFilter,
   Matrix4,
   Mesh,
   PerspectiveCamera,
@@ -32,40 +33,38 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { dress } from "./dress.js";
-import { columnX, RAMP, surface, TOP, VIEW } from "./ground.js";
-import { ACROSS, GRAIN, grain, gust, NOISE, sway } from "./wind.js";
+import { columnX, RAMP, refine, surface, tint, TOP, VIEW } from "./ground.js";
+import { TILE } from "./weave.js";
+import { ACROSS, gust, sway } from "./wind.js";
 
-const LEDGE = 2.3; // how far the later layers step back
+const LEDGE = 1.7; // how far the later layers step back
 const FLOOR = -16;
 const FOV = 24;
 const PITCH = 0.2;
+const BITE = 0.62; // how far the corer goes into the peat below the date it is reading
+const CLEAREST = 5.5e6; // most points to draw, however fine the screen
 
+const vec = (c) => `vec3(${c.map((v) => (v / 255).toFixed(4)).join(", ")})`;
 const common = /* glsl */ `
   uniform float uCut, uCount, uStep, uKnown;
-  uniform vec2 uTool;
+  uniform vec2 uTool; // across, and the height of its tip
+  uniform sampler2D uPeat;
   vec3 ramp(float age) {
-    vec3 c[5];
-    ${RAMP.map((c, i) => `c[${i}] = vec3(${c.map((v) => (v / 255).toFixed(4)).join(", ")});`).join("\n    ")}
-    float at = clamp(age, 0.0, 0.9999) * 4.0;
-    int i = int(at);
-    return i == 0 ? mix(c[0], c[1], fract(at)) : i == 1 ? mix(c[1], c[2], fract(at))
-      : i == 2 ? mix(c[2], c[3], fract(at)) : mix(c[3], c[4], fract(at));
+    vec3 c = ${vec(RAMP[0][1])};
+    ${RAMP.slice(1).map(([at, c], i) => `c = mix(c, ${vec(c)}, clamp((age - ${RAMP[i][0].toFixed(3)}) / ${(at - RAMP[i][0]).toFixed(3)}, 0.0, 1.0));`).join("\n    ")}
+    return c;
   }
-  ${NOISE}
-  // Peat is matted plant fibre, so the grain runs along the layers.
-  // Bent and turned a little at each scale, or the grid it is made on shows through.
-  float peat(vec2 p) {
-    p += 0.35 * vec2(noise(p * 0.9), noise(p * 0.9 + 31.0));
-    mat2 turn = mat2(0.985, 0.17, -0.17, 0.985);
-    return 0.4 * noise(p * vec2(0.9, 9.0)) + 0.3 * noise(turn * p * vec2(4.3, 27.0) + 7.0)
-         + 0.3 * noise(transpose(turn) * p * vec2(31.0, 47.0) + 19.0);
+  // Fibres at their own size, over slow changes in tone that hide where the picture repeats.
+  float fibres(vec2 p) {
+    return texture2D(uPeat, p / 6.0).r * 0.8 + texture2D(uPeat, p / vec2(31.0, 17.0) + 0.37, 3.0).r * 0.2;
   }
-  vec3 mossy(vec2 p) {
-    p += 0.2 * vec2(noise(p * 2.7), noise(p * 2.7 + 9.0));
-    float n = 0.35 * noise(p * vec2(1.7, 1.1)) + 0.4 * noise(p * vec2(9.0, 6.0)) + 0.25 * noise(p * vec2(33.0, 17.0));
-    vec3 c = mix(vec3(0.29, 0.34, 0.13), vec3(0.41, 0.27, 0.15), smoothstep(0.5, 0.72, n));
-    return c * (0.6 + 0.8 * n);
-  }`;
+  // The hole the corer has made, seen where the cut passes through it.
+  float bore(vec2 p) {
+    float across = abs(p.x - uTool.x);
+    float in_ = smoothstep(0.34, 0.15, across) * smoothstep(uTool.y - 0.14, uTool.y + 0.06, p.y);
+    return 1.0 - 0.72 * in_;
+  }
+  const vec3 UNDUG = vec3(0.118, 0.082, 0.09);`;
 
 const material = (uniforms, vertexShader, fragmentShader, extra = {}) =>
   new ShaderMaterial({
@@ -109,7 +108,7 @@ function scatter(seed) {
   return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
 }
 
-export function createScene(canvas, ground, { base, still, onframe }) {
+export function createScene(canvas, ground, { base, still, fibres, onframe }) {
   let calm = still;
   const n = ground.periods.length;
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
@@ -120,71 +119,82 @@ export function createScene(canvas, ground, { base, still, onframe }) {
   const centre = -(0.5 - TOP) * VIEW;
 
   // One column beyond the data at each side, so the ground runs off both edges of the screen.
-  const columns = n + 2;
-  const at = (c) => Math.min(Math.max(c - 1, 0), n - 1);
-  const unit = (c) => (c === 0 ? -0.66 : c === columns - 1 ? 0.66 : columnX(c - 1, n));
+  const fine = refine(ground);
+  const columns = fine.columns + 2;
+  const at = (c) => Math.min(Math.max(c - 1, 0), fine.columns - 1);
+  const unit = (c) => (c === 0 ? -0.66 : c === columns - 1 ? 0.66 : columnX(c - 1, fine.columns));
+  const MARGIN = Math.round(0.03 * fine.columns); // the column the labels at the side stand over
+  // Height of the ground at a depth between two layers, at one drawn column.
+  function level(cut, c) {
+    const k = Math.min(Math.floor(cut), ground.count - 1);
+    const [low, high] = [fine.heights[k][c], fine.heights[Math.min(k + 1, ground.count - 1)][c]];
+    return low + (high - low) * (cut - k);
+  }
 
-  const grit = new DataTexture(grain, GRAIN, GRAIN, RedFormat);
-  grit.wrapS = grit.wrapT = RepeatWrapping;
-  grit.minFilter = grit.magFilter = LinearFilter;
-  grit.needsUpdate = true;
+  const mat = new DataTexture(fibres, TILE, TILE, RedFormat);
+  mat.wrapS = mat.wrapT = RepeatWrapping;
+  mat.magFilter = LinearFilter;
+  mat.minFilter = LinearMipmapLinearFilter;
+  mat.generateMipmaps = true;
+  mat.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 4); // the ledge is seen edge on
+  mat.needsUpdate = true;
   const uniforms = {
-    uGrain: { value: grit },
+    uPeat: { value: mat },
     uCut: { value: ground.count - 1 },
     uCount: { value: ground.count },
     uStep: { value: ground.step },
     uKnown: { value: 99 }, // how far across anything was known
-    uTool: { value: new Vector2() },
+    uTool: { value: new Vector2(99, 0) },
   };
 
   // Every layer's cut face in one mesh. The shader moves the later ones back.
-  const position = [], layer = [], edge = [], year = [], index = [];
+  const position = [], layer = [], edge = [], index = [];
   for (let k = 0; k < ground.count; k++) {
-    for (let c = 0; c < columns - 1; c++) {
-      const [a, b] = [at(c), at(c + 1)];
-      // One column past the last known one. The undug ground is drawn over it, with a clean edge.
-      if (a > ground.ends[k]) continue;
-      const v = position.length / 3;
-      for (const [cc, i] of [[c, a], [c + 1, b]]) {
-        const top = ground.heights[k][i];
-        const below = k > ground.starts[i] ? ground.heights[k - 1][i] : top - ground.step * 2;
-        position.push(unit(cc), below, 0, unit(cc), top, 0);
-        layer.push(k, k);
-        edge.push(0, 1);
-        year.push(+ground.newYear[k], +ground.newYear[k]);
-      }
-      index.push(v, v + 2, v + 1, v + 1, v + 2, v + 3);
+    // One period past the last known one. The undug ground is drawn over it, with a clean edge.
+    const end = ground.ends[k] >= n - 1 ? columns - 1 : (ground.ends[k] + 1) * fine.parts + 1;
+    const from = position.length / 3;
+    for (let c = 0; c <= end; c++) {
+      const top = fine.heights[k][at(c)];
+      const below = k ? fine.heights[k - 1][at(c)] : top - ground.step * 2;
+      position.push(unit(c), below, 0, unit(c), top, 0);
+      layer.push(k, tint(k), +ground.newYear[k], k, tint(k), +ground.newYear[k]);
+      edge.push(0, 1);
+      const v = from + c * 2;
+      if (c) index.push(v - 2, v, v - 1, v - 1, v, v + 1);
     }
   }
   const faces = new BufferGeometry();
   faces.setAttribute("position", new BufferAttribute(new Float32Array(position), 3));
-  faces.setAttribute("aLayer", new BufferAttribute(new Float32Array(layer), 1));
+  faces.setAttribute("aLayer", new BufferAttribute(new Float32Array(layer), 3));
   faces.setAttribute("aEdge", new BufferAttribute(new Float32Array(edge), 1));
-  faces.setAttribute("aYear", new BufferAttribute(new Float32Array(year), 1));
   faces.setIndex(index);
   const wall = new Mesh(
     faces,
     material(
       uniforms,
-      `attribute float aLayer, aEdge, aYear; uniform float uCut;
-       varying float vLayer, vEdge, vYear, vBack; varying vec3 vAt;
+      `attribute vec3 aLayer; attribute float aEdge; uniform float uCut;
+       varying vec3 vLayer, vAt; varying float vEdge, vBack;
        void main() {
-         vLayer = aLayer; vEdge = aEdge; vYear = aYear;
-         vBack = smoothstep(0.0, 1.0, aLayer - uCut);
+         vLayer = aLayer; vEdge = aEdge;
+         vBack = smoothstep(0.0, 1.0, aLayer.x - uCut);
          vec4 at = modelMatrix * vec4(position.xy, -vBack * ${LEDGE.toFixed(2)}, 1.0);
          vAt = at.xyz;
          gl_Position = projectionMatrix * viewMatrix * at;
        }`,
-      `varying float vLayer, vEdge, vYear, vBack; varying vec3 vAt;
+      `varying vec3 vLayer, vAt; varying float vEdge, vBack;
        void main() {
-         vec3 c = ramp(1.0 - vLayer / max(uCount - 1.0, 1.0));
-         c *= 0.7 + 0.62 * peat(vAt.xy);
+         vec3 c = ramp(1.0 - vLayer.x / max(uCount - 1.0, 1.0)) * vLayer.y;
+         // The fibres lie along the layers, so they rise and fall with them.
+         float n = fibres(vec2(vAt.x, (vLayer.x + vEdge) * uStep));
+         c *= 0.42 + 1.16 * n;
          float w = fwidth(vEdge);
-         c += vec3(1.0, 0.9, 0.76) * (vYear > 0.5 ? 0.3 : 0.07) * smoothstep(1.0 - 1.6 * w, 1.0, vEdge);
-         // The wall behind the ledge is in shade, deepest where it meets the ledge.
-         float above = (vLayer - uCut) * uStep;
-         c *= mix(1.0, 0.3 + 0.34 * smoothstep(0.0, 2.4, above), vBack);
-         c *= 1.08 - 0.012 * vAt.x;
+         c += vec3(1.0, 0.9, 0.76) * vLayer.z * 0.26 * (0.6 + 0.8 * n) * smoothstep(1.0 - 1.5 * w, 1.0, vEdge);
+         // The wall behind the ledge is the same peat in shade, deepest in the corner.
+         float above = (vLayer.x + vEdge - uCut) * uStep;
+         float shade = 0.72 - 0.34 * exp(-above * 2.6);
+         // The corer's shadow falls across it, away from the sun.
+         shade *= 1.0 - 0.3 * smoothstep(0.16, 0.03, abs(vAt.x - uTool.x - 0.62)) * smoothstep(3.0, 2.2, above);
+         c *= mix(bore(vAt.xy), shade, vBack);
          gl_FragColor = vec4(c, 1.0);
        }`,
     ),
@@ -194,14 +204,15 @@ export function createScene(canvas, ground, { base, still, onframe }) {
   const plain = `varying vec3 vAt; varying float vEdge; attribute float aEdge;
     void main() { vEdge = aEdge; vec4 at = modelMatrix * vec4(position, 1.0); vAt = at.xyz;
       gl_Position = projectionMatrix * viewMatrix * at; }`;
-  const undug = material(
-    uniforms,
-    plain,
-    `varying vec3 vAt; void main() {
-       gl_FragColor = vec4(vec3(0.118, 0.082, 0.09) * (0.72 + 0.6 * peat(vAt.xy * 0.8)), 1.0); }`,
+  const front = strip(
+    columns,
+    material(
+      uniforms,
+      plain,
+      `varying vec3 vAt; void main() {
+         gl_FragColor = vec4(UNDUG * (0.5 + 1.0 * fibres(vAt.xy)) * bore(vAt.xy), 1.0); }`,
+    ),
   );
-  const front = strip(columns, undug);
-  const back = strip(columns, undug);
   const floor = strip(
     columns,
     material(
@@ -209,11 +220,14 @@ export function createScene(canvas, ground, { base, still, onframe }) {
       plain,
       `varying vec3 vAt; varying float vEdge; void main() {
          float age = 1.0 - uCut / max(uCount - 1.0, 1.0);
-         float n = 0.5 * noise(vAt.xz * vec2(2.1, 1.3)) + 0.5 * noise(vAt.xz * vec2(15.0, 6.0));
-         vec3 c = mix(ramp(age) * 1.3 * (0.62 + 0.72 * n), mossy(vAt.xz), smoothstep(0.05, 0.0, age));
-         c = mix(c, vec3(0.118, 0.082, 0.09) * (0.9 + 0.5 * n), smoothstep(uKnown, uKnown + 0.25, vAt.x));
-         c *= mix(1.0, 0.45, smoothstep(0.3, 1.0, vEdge) * smoothstep(0.0, 0.03, age));
-         c *= 0.45 + 0.55 * smoothstep(0.1, 0.75, length((vAt.xz - uTool) * vec2(1.0, 0.8) - vec2(0.2, 0.0)));
+         vec2 p = vec2(vAt.x, vAt.z * 1.4);
+         float n = fibres(p + 3.0);
+         // Trodden peat catches the sky, so it is a little lighter than the cut below it.
+         vec3 c = ramp(age) * (0.5 + 1.3 * n);
+         c = mix(c, UNDUG * (0.7 + 1.1 * n), smoothstep(uKnown - 0.04, uKnown + 0.04, vAt.x));
+         c *= 1.0 - 0.5 * smoothstep(0.45, 1.0, vEdge) * smoothstep(0.0, 0.03, age);
+         vec2 off = (vAt.xz - vec2(uTool.x, 0.0)) * vec2(1.0, 0.9);
+         c *= 0.35 + 0.65 * smoothstep(0.12, 0.55, length(off - vec2(0.08, 0.0)));
          gl_FragColor = vec4(c, 1.0); }`,
     ),
   );
@@ -223,24 +237,31 @@ export function createScene(canvas, ground, { base, still, onframe }) {
       uniforms,
       plain,
       `varying vec3 vAt; varying float vEdge; void main() {
-         gl_FragColor = vec4(mossy(vAt.xz), 1.0 - smoothstep(0.1, 0.75, vEdge)); }`,
+         vec2 p = vec2(vAt.x, vAt.z * 1.7);
+         float n = fibres(p * 1.6);
+         float patch_ = texture2D(uPeat, p / 41.0).r;
+         vec3 c = mix(vec3(0.36, 0.43, 0.17), vec3(0.50, 0.33, 0.18), smoothstep(0.52, 0.66, patch_));
+         gl_FragColor = vec4(c * (0.35 + 1.2 * n), 1.0 - smoothstep(0.1, 0.75, vEdge)); }`,
       { transparent: true, depthWrite: false },
     ),
   );
+  // Drawn last and over the corer, so the line reads straight through.
   const gold = (alpha) =>
     material(
       uniforms,
       plain,
-      `varying float vEdge; void main() {
+      `varying float vEdge; varying vec3 vAt; void main() {
          float across = 1.0 - abs(vEdge * 2.0 - 1.0);
          gl_FragColor = vec4(0.949, 0.71, 0.114, ${alpha}); }`,
-      { transparent: true, depthWrite: false },
+      { transparent: true, depthWrite: false, depthTest: false },
     );
-  const glow = strip(columns, gold("0.3 * across * across"));
-  const line = strip(columns, gold("smoothstep(0.0, 0.35, across)"));
+  const glow = strip(columns, gold("0.26 * across * across * smoothstep(uKnown, uKnown - 0.4, vAt.x)"));
+  const line = strip(columns, gold("clamp(across / fwidth(vEdge) * 0.5, 0.0, 1.0)"));
+  glow.renderOrder = 3;
+  line.renderOrder = 4;
 
   const land = new Group();
-  land.add(back, wall, front, floor, top, glow, line);
+  land.add(wall, front, floor, top, glow, line);
   scene.add(land);
 
   scene.add(new HemisphereLight(0xdfe9f0, 0x4a2c24, 1.1));
@@ -409,50 +430,80 @@ export function createScene(canvas, ground, { base, still, onframe }) {
 
   let width = 1;
   const target = { cut: ground.count - 1, column: n - 1, tilt: 0, lift: 0 };
-  const now = { ...target, turn: 0 };
+  const now = { ...target };
+  const turn = { now: 0, target: 0, rested: ground.count - 1 };
+  let held = false;
 
   function write(mesh, fn) {
     const p = mesh.geometry.attributes.position;
     for (let c = 0; c < columns; c++) {
-      const [y0, z0, y1, z1] = fn(at(c), c);
+      const [y0, z0, y1, z1] = fn(at(c));
       p.setXYZ(c * 2, unit(c), y0, z0);
       p.setXYZ(c * 2 + 1, unit(c), y1, z1);
     }
     p.needsUpdate = true;
   }
 
-  write(back, (i) => [FLOOR, -LEDGE + 0.02, ground.heights[ground.starts[i]][i], -LEDGE + 0.02]);
-  write(top, (i) => [newest[i], -LEDGE, newest[i], -LEDGE - 5]);
+  // A line of even thickness: its edges lie at right angles to its path, not above and below it.
+  // It stops at the last known period. The glow is too wide to follow sharp bends, so it is upright.
+  const path = new Float32Array(columns * 2);
+  function ribbon(mesh, half, last, upright = false) {
+    const p = mesh.geometry.attributes.position;
+    for (let c = 0; c < columns; c++) {
+      const [a, b] = [Math.max(c - 1, 0), Math.min(c + 1, columns - 1)];
+      const [dx, dy] = [path[b * 2] - path[a * 2], path[b * 2 + 1] - path[a * 2 + 1]];
+      const long = upright ? 0 : Math.hypot(dx, dy);
+      const [ox, oy] = c > last ? [0, 0] : long ? [(-dy / long) * half, (dx / long) * half] : [0, half];
+      const [x, y] = [path[c * 2], path[c * 2 + 1]];
+      p.setXYZ(c * 2, (x - ox) / width, y - oy, 0.03);
+      p.setXYZ(c * 2 + 1, (x + ox) / width, y + oy, 0.03);
+    }
+    p.needsUpdate = true;
+  }
 
+  const turfLine = fine.heights.at(-1);
+  write(top, (i) => [turfLine[i], -LEDGE, turfLine[i], -LEDGE - 5]);
+  // What no edition had reached was never dug, whatever the date, so its face does not move.
+  write(front, (i) => [FLOOR, 0.01, fine.undug[i], 0.01]);
+
+  const end = { x: 0, y: 0 };
   function pose() {
     uniforms.uCut.value = now.cut;
-    const known = ground.ends[Math.round(now.cut)];
-    write(front, (i) => {
-      const first = ground.starts[i] <= now.cut ? ground.heights[ground.starts[i]][i] : Infinity;
-      return [FLOOR, 0.01, Math.min(first, surface(ground, now.cut, i)), 0.01];
-    });
-    write(floor, (i) => {
-      const y = surface(ground, now.cut, i);
-      return [y, 0, y, -LEDGE];
-    });
-    const ribbon = (half) => (i, c) => {
-      const on = i <= known && !(c === columns - 1 && known < n - 1);
-      const y = surface(ground, now.cut, Math.min(i, known));
-      return [y - (on ? half : 0), 0.03, y + (on ? half : 0), 0.03];
-    };
-    write(glow, ribbon(0.32));
-    write(line, ribbon(0.035));
+    const k = Math.floor(now.cut);
+    const [from, to] = [ground.ends[k], ground.ends[Math.min(k + 1, ground.count - 1)]];
+    const known = (from + (to - from) * (now.cut - k)) * fine.parts;
+    const all = known >= fine.columns - 1;
+    // While a layer is on its way back, the ledge rises behind it to meet the wall, or the bog
+    // would show through the gap.
+    const part = Math.min((now.cut - k) / 0.35, 1);
+    const behind = Math.min(k + part * part * (3 - 2 * part), ground.count - 1);
+    write(floor, (i) => [
+      Math.max(level(now.cut, i), fine.undug[i]),
+      0.01,
+      Math.max(level(Math.max(behind, now.cut), i), fine.undug[i]),
+      -LEDGE,
+    ]);
+    const last = all ? columns - 1 : Math.floor(known) + 1;
+    for (let c = 0; c < columns; c++) {
+      const i = Math.min(at(c), Math.floor(known));
+      path[c * 2] = (all ? unit(c) : Math.min(unit(c), columnX(known, fine.columns))) * width;
+      path[c * 2 + 1] = level(now.cut, i);
+    }
+    const dot = VIEW / canvas.clientHeight; // one point of the screen, in world units
+    ribbon(glow, 0.2, last, true);
+    ribbon(line, 2.1 * dot, last);
+    Object.assign(end, { x: path[last * 2], y: path[last * 2 + 1] });
 
-    const i = Math.floor(now.column);
-    const next = Math.min(i + 1, n - 1);
-    const mix = now.column - i;
-    const y = surface(ground, now.cut, i) * (1 - mix) + surface(ground, now.cut, next) * mix;
-    tool.position.set(columnX(now.column, n) * width, y - 0.75, -LEDGE * 0.42);
-    tool.rotation.y = now.turn;
-    uniforms.uTool.value.set(tool.position.x, tool.position.z);
-    uniforms.uKnown.value = known < n - 1 ? columnX(known, n) * width : 99;
+    const column = now.column * fine.parts;
+    const i = Math.min(Math.floor(column), fine.columns - 1);
+    const mix = column - i;
+    const y = level(now.cut, i) * (1 - mix) + level(now.cut, Math.min(i + 1, fine.columns - 1)) * mix;
+    tool.position.set(columnX(now.column, n) * width, y - BITE, 0);
+    tool.rotation.y = 0.3 + turn.now;
+    uniforms.uTool.value.set(tool.position.x, tool.position.y);
+    uniforms.uKnown.value = all ? 99 : end.x;
     // Less of the morning reaches the bottom of the hole.
-    sun.intensity = 1.1 + 1.3 * (now.cut / Math.max(ground.count - 1, 1));
+    sun.intensity = 1.6 + 0.8 * (now.cut / Math.max(ground.count - 1, 1));
 
     camera.position.set(
       now.tilt * 1.3,
@@ -488,21 +539,30 @@ export function createScene(canvas, ground, { base, still, onframe }) {
       const gap = target[key] - now[key];
       if (Math.abs(gap) < 0.002 || still) now[key] = target[key];
       else {
-        now[key] += gap * (1 - Math.exp(-dt * (key === "cut" ? 9 : 7)));
+        now[key] += gap * (1 - Math.exp(-dt * (held ? 22 : 8)));
         moving = true;
       }
     }
-    // Pressed down closed, then turned half a circle to fill. So the turn follows the depth.
-    now.turn = still ? 0 : (ground.count - 1 - now.cut) * (Math.PI / Math.max(ground.count / 6, 1));
+    // A real one is pressed straight down, then turned half a circle to fill. So it turns on arriving.
+    if (!moving && !held && Math.abs(now.cut - turn.rested) > 0.5) {
+      turn.rested = now.cut;
+      if (!still) turn.target += Math.PI;
+    }
+    if (Math.abs(turn.target - turn.now) > 0.003) {
+      turn.now += (turn.target - turn.now) * (1 - Math.exp(-dt * 4.5));
+      moving = true;
+    }
     pose();
     if (!calm) blow(time / 1000, dt);
     renderer.render(scene, camera);
     const handle = tool.position;
     onframe({
       handle: project(handle.x, handle.y + toolHeight * 0.93, handle.z),
-      ledge: project(handle.x, handle.y + 0.75, 0),
+      ledge: project(handle.x, handle.y + BITE, 0),
+      level: project(-width / 2, path[MARGIN * 2 + 1], 0).y,
+      end: uniforms.uKnown.value === 99 ? null : project(end.x, end.y, 0),
       years: ground.days.flatMap((d, k) =>
-        ground.newYear[k] ? [{ year: d.slice(0, 4), ...project(-width / 2, ground.heights[k][0], 0) }] : [],
+        ground.newYear[k] ? [{ year: d.slice(0, 4), ...project(-width / 2, fine.heights[k][MARGIN], 0) }] : [],
       ),
     });
     busy = moving;
@@ -514,7 +574,7 @@ export function createScene(canvas, ground, { base, still, onframe }) {
 
   function resize() {
     const [w, h] = [canvas.clientWidth, canvas.clientHeight];
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(CLEAREST / (w * h))));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
@@ -537,7 +597,9 @@ export function createScene(canvas, ground, { base, still, onframe }) {
       calm = on;
       wake();
     },
-    set(cut, column) {
+    // held: a hand is on the corer, so it keeps up with the hand and does not turn yet.
+    set(cut, column, hand = false) {
+      held = hand;
       Object.assign(target, { cut, column });
       busy = true;
       wake();

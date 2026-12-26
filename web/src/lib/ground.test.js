@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { layerAt, shape, surface } from "./ground.js";
+import { depthAt, refine, shape, surface } from "./ground.js";
 
 const rows = [
   ["2026-01", 5, "2026-02-01T11:00:00Z", "observed"],
@@ -27,9 +27,24 @@ test("a layer never cuts into the one below, whatever was revised", () => {
   }
 });
 
-test("pointing at a layer's surface finds that layer", () => {
+test("a height gives back the depth it came from, between layers too", () => {
   const ground = shape(rows);
-  for (let k = 0; k < ground.count; k++) {
-    expect(layerAt(ground, 0, surface(ground, k, 0))).toBe(k);
+  for (const cut of [0, 0.4, 1, 1.75, 2]) {
+    expect(depthAt(ground, 0, surface(ground, cut, 0))).toBeCloseTo(cut, 5);
   }
+  expect(depthAt(ground, 0, 99)).toBe(2);
+  expect(depthAt(ground, 0, -99)).toBe(0);
+});
+
+test("the drawn curve passes through every figure and never beyond one", () => {
+  const values = [3, 3, 9, 4, 4.5, 12, 1];
+  const ground = shape(values.map((v, i) => [`2026-0${i + 1}`, v, "2026-09-01T11:00:00Z", "observed"]));
+  const { heights, parts } = refine(ground);
+  const [real, fine] = [ground.heights[0], heights[0]];
+  real.forEach((h, i) => expect(fine[i * parts]).toBeCloseTo(h, 5));
+  fine.forEach((h, j) => {
+    const i = Math.min(Math.floor(j / parts), real.length - 2);
+    expect(h).toBeGreaterThanOrEqual(Math.min(real[i], real[i + 1]) - 1e-5);
+    expect(h).toBeLessThanOrEqual(Math.max(real[i], real[i + 1]) + 1e-5);
+  });
 });

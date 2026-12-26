@@ -7,6 +7,7 @@
   import { mostRevised } from "../lib/known.js";
   import { nameOf } from "../lib/names.js";
   import { reduced } from "../lib/motion.js";
+  import { peat } from "../lib/peat.js";
 
   let { series } = $props();
   const FIT = { view: 9.4, top: 0.15 };
@@ -18,6 +19,8 @@
   let layer = $state(0);
   let month = $state(0);
   let playing = $state(false);
+  let matted = $state(false);
+  peat.then(() => (matted = true));
   let canvas = $state();
   let width = $state(900);
   const height = $derived(width < 700 ? 340 : 480);
@@ -58,6 +61,7 @@
     load(id);
   });
   $effect(() => {
+    matted; // drawn again once the fibres are ready
     if (view === "layers" && canvas && ground && width && height) drawFlat(canvas, ground, layer, FIT);
   });
 
@@ -237,7 +241,9 @@
     position: relative;
     margin-inline: calc(-1 * var(--gutter)) calc(-1 * var(--right, var(--gutter)));
     cursor: pointer;
-    background: linear-gradient(#2c211f, var(--deep));
+  }
+  canvas {
+    mask-image: linear-gradient(#000 80%, transparent);
   }
   canvas,
   svg {

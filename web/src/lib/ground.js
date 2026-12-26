@@ -1,4 +1,4 @@
-import { GRAIN, grain } from "./wind.js";
+import { veil } from "./peat.js";
 
 // A series as ground. Each edition is a layer, oldest at the bottom, and its line is the series as
 // that edition showed it. Older layers stop short because later periods did not exist yet.
@@ -58,45 +58,77 @@ export function surface(ground, cut, i) {
   return ground.heights[k][i] + (ground.heights[next][i] - ground.heights[k][i]) * (cut - k);
 }
 
-// The layer whose surface is nearest to a height, in one column.
-export function layerAt(ground, i, y) {
-  let best = 0;
-  for (let k = 0; k < ground.count; k++) {
-    if (Math.abs(ground.heights[k][i] - y) < Math.abs(ground.heights[best][i] - y)) best = k;
+// How deep a height is in one column, as a layer number with a fraction.
+export function depthAt(ground, i, y) {
+  const top = ground.count - 1;
+  if (y >= ground.heights[top][i]) return top;
+  for (let k = top; k > 0; k--) {
+    const [high, low] = [ground.heights[k][i], ground.heights[k - 1][i]];
+    if (y >= low) return k - 1 + (y - low) / (high - low);
   }
-  return best;
+  return 0;
 }
 
+// Points to draw between one period and the next. The curve goes through every real figure and
+// never past one, so a peak stays where it is. (Fritsch and Carlson's monotone cubic.)
+function curve(line, parts) {
+  const n = line.length;
+  const out = new Float32Array((n - 1) * parts + 1);
+  const rise = (i) => line[i + 1] - line[i];
+  const slope = (i) => {
+    if (i === 0 || i === n - 1) return 0;
+    const [a, b] = [rise(i - 1), rise(i)];
+    return a * b <= 0 ? 0 : (2 * a * b) / (a + b);
+  };
+  for (let i = 0; i < n - 1; i++) {
+    const [m, k] = [slope(i), slope(i + 1)];
+    for (let j = 0; j < parts; j++) {
+      const t = j / parts;
+      const u = 1 - t;
+      out[i * parts + j] =
+        line[i] * u * u * (1 + 2 * t) + m * t * u * u + line[i + 1] * t * t * (3 - 2 * t) - k * t * t * u;
+    }
+  }
+  out[out.length - 1] = line[n - 1];
+  return out;
+}
+
+// The ground as it is drawn. `undug` is the edge of what no edition had reached.
+const drawn = new WeakMap();
+export function refine(ground) {
+  if (drawn.has(ground)) return drawn.get(ground);
+  const parts = ground.periods.length < 12 ? 12 : 4;
+  const heights = [];
+  for (const line of ground.heights) {
+    const fine = curve(line, parts);
+    const under = heights.at(-1);
+    if (under) fine.forEach((h, i) => h < under[i] && (fine[i] = under[i]));
+    heights.push(fine);
+  }
+  const undug = curve(ground.starts.map((k, i) => ground.heights[k][i]), parts);
+  const found = { parts, heights, undug, columns: undug.length };
+  drawn.set(ground, found);
+  return found;
+}
+
+// Living moss, the tan of young peat, then darker as it rots. [how deep, colour]
 export const RAMP = [
-  [96, 104, 50],
-  [136, 88, 56],
-  [104, 61, 45],
-  [68, 41, 34],
-  [34, 24, 26],
+  [0, [92, 108, 46]],
+  [0.05, [120, 108, 56]],
+  [0.13, [160, 113, 70]],
+  [0.42, [128, 80, 51]],
+  [0.74, [88, 54, 40]],
+  [1, [56, 37, 33]],
 ];
-
-function ramp(age) {
-  const at = Math.min(age, 0.9999) * (RAMP.length - 1);
-  const i = Math.floor(at);
-  return RAMP[i].map((v, c) => v + (RAMP[i + 1][c] - v) * (at - i));
+export function ramp(age) {
+  const k = Math.max(RAMP.findIndex(([at]) => at >= age), 1);
+  const [[a, from], [b, to]] = [RAMP[k - 1], RAMP[k]];
+  return from.map((v, c) => v + (to[c] - v) * Math.min(Math.max((age - a) / (b - a), 0), 1));
 }
+// No two editions laid down quite the same peat.
+export const tint = (k) => 0.94 + 0.12 * ((k * 0.618034) % 1);
 
-// Matted plant fibre, for laying over flat ground.
-let fibre;
-function matting() {
-  if (fibre) return fibre;
-  fibre = document.createElement("canvas");
-  fibre.width = fibre.height = GRAIN;
-  const g = fibre.getContext("2d");
-  const pixels = g.createImageData(GRAIN, GRAIN);
-  grain.forEach((v, i) => {
-    pixels.data[i * 4] = pixels.data[i * 4 + 1] = pixels.data[i * 4 + 2] = v > 127 ? 255 : 0;
-    pixels.data[i * 4 + 3] = Math.abs(v - 127) * 0.3;
-  });
-  g.putImageData(pixels, 0, 0);
-  return fibre;
-}
-
+// Where a column falls across the screen, from -0.5 to 0.5.
 export const columnX = (i, count) => -0.47 + (0.94 * i) / Math.max(count - 1, 1);
 
 // The same ground without WebGL. Shown first, and kept where 3D cannot run.
@@ -107,59 +139,64 @@ export function drawFlat(canvas, ground, cut, { view = VIEW, top = TOP } = {}) {
   canvas.height = h * ratio;
   const g = canvas.getContext("2d");
   g.scale(ratio, ratio);
-  const px = h / view;
-  const n = ground.periods.length;
-  const x = (i) => (columnX(i, n) + 0.5) * w;
-  const y = (v) => top * h - v * px;
+  const { heights, undug, parts, columns } = refine(ground);
+  const x = (i) => (columnX(i, columns) + 0.5) * w;
+  const y = (v) => top * h - (v * h) / view;
   const trace = (line, end) => {
+    g.beginPath();
     g.moveTo(-2, y(line[0]));
     for (let i = 0; i <= end; i++) g.lineTo(x(i), y(line[i]));
-    if (end === n - 1) g.lineTo(w + 2, y(line[end]));
+    if (end === columns - 1) g.lineTo(w + 2, y(line[end]));
   };
-  g.fillStyle = "#1e1517";
-  g.beginPath();
-  trace(ground.heights.at(-1), n - 1);
-  g.lineTo(w, h);
-  g.lineTo(0, h);
-  g.fill();
-  for (let k = ground.count - 1; k >= 0; k--) {
-    const end = ground.ends[k];
-    const shade = k > cut ? 0.42 : 1;
-    const colour = ramp(1 - k / Math.max(ground.count - 1, 1)).map((c) => c * shade);
-    g.beginPath();
-    trace(ground.heights[k], end);
-    g.lineTo(end === n - 1 ? w : x(end), h);
-    g.lineTo(0, h);
-    g.fillStyle = `rgb(${colour})`;
+  const fill = (colour, end = columns - 1) => {
+    g.lineTo(end === columns - 1 ? w + 2 : x(end), h);
+    g.lineTo(-2, h);
+    g.fillStyle = colour;
     g.fill();
-    g.beginPath();
-    trace(ground.heights[k], end);
-    g.strokeStyle = `rgba(255,236,205,${(ground.newYear[k] ? 0.34 : 0.1) * shade})`;
+  };
+  g.lineJoin = "round";
+  for (let k = ground.count - 1; k >= 0; k--) {
+    // One period past the last known one. The undug ground is drawn over it, with a clean edge.
+    const end = Math.min((ground.ends[k] + 1) * parts, columns - 1);
+    const shade = (k > cut ? 0.6 : 1) * tint(k);
+    const age = (j) => `rgb(${ramp(1 - j / Math.max(ground.count - 1, 1)).map((c) => c * shade)})`;
+    trace(heights[k], end);
+    if (ground.count > 14) fill(age(k), end);
+    else {
+      // Few releases make thick layers, and a thick layer changes on the way down.
+      const [from, to] = [y(heights[k][0]), y(k ? heights[k - 1][0] : heights[0][0] - ground.step)];
+      const down = g.createLinearGradient(0, from, 0, to);
+      for (let j = 0; j <= 8; j++) down.addColorStop(j / 8, age(Math.max(k - j / 8, 0)));
+      fill(down, end);
+    }
+  }
+  const mat = (strength) => {
+    const fibres = veil(strength);
+    if (!fibres) return;
+    g.save();
+    g.clip();
+    g.scale(1 / ratio, 1 / ratio); // one point of fibre to one point of screen
+    g.fillStyle = g.createPattern(fibres, "repeat");
+    g.fillRect(0, 0, w * ratio, h * ratio);
+    g.restore();
+  };
+  trace(heights.at(-1), columns - 1);
+  fill("transparent");
+  mat(0.85);
+  ground.newYear.forEach((first, k) => {
+    if (!first) return;
+    trace(heights[k], Math.min((ground.ends[k] + 1) * parts, columns - 1));
+    g.strokeStyle = `rgba(255,232,200,${k > cut ? 0.16 : 0.34})`;
     g.lineWidth = 1;
     g.stroke();
-  }
-  g.save();
-  g.beginPath();
-  trace(ground.heights.at(-1), n - 1);
-  g.lineTo(w, h);
-  g.lineTo(0, h);
-  g.clip();
-  g.scale(9, 1.6);
-  g.fillStyle = g.createPattern(matting(), "repeat");
-  g.fillRect(0, 0, w / 9, h / 1.6);
-  g.restore();
-  // Undug ground: periods no edition had reached.
-  g.fillStyle = "#1e1517";
-  g.beginPath();
-  ground.starts.forEach((k, i) => g.lineTo(x(i), y(ground.heights[k][i])));
-  g.lineTo(w, y(ground.heights[ground.starts.at(-1)].at(-1)));
-  g.lineTo(w, h);
-  g.lineTo(0, h);
-  g.fill();
+  });
+  trace(undug, columns - 1);
+  fill("#1e1517");
+  mat(0.2);
   const k = Math.round(cut);
-  g.beginPath();
-  trace(ground.heights[k], ground.ends[k]);
+  trace(heights[k], ground.ends[k] * parts);
   g.strokeStyle = "#f2b51d";
   g.lineWidth = 3;
+  g.lineCap = "round";
   g.stroke();
 }

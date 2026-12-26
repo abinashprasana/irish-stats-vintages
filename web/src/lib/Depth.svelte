@@ -3,12 +3,14 @@
   let { places } = $props();
   let here = $state("top");
   let open = $state(false);
+  let sunk = $state(false); // past the grass, with dark ground behind the marks
 
   function look() {
     const line = innerHeight * 0.45;
     here = places.findLast((p) => document.getElementById(p.id)?.getBoundingClientRect().top <= line)?.id ?? "top";
+    sunk = scrollY > innerHeight * 0.3;
   }
-  const light = $derived(here === "top" || here === "method");
+  const light = $derived(here === "method" || (here === "top" && !sunk));
 </script>
 
 <svelte:window onscroll={look} onresize={look} onkeydown={(e) => e.key === "Escape" && (open = false)} />

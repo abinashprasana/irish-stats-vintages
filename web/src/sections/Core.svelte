@@ -1,11 +1,19 @@
 <script>
   // One figure and every value it has had, as a core pulled from the ground. The oldest version is
   // at the bottom. Each band points to the value it held.
+  import { onMount } from "svelte";
   import { read } from "../lib/data.js";
   import { change, dayLabel, periodLabel, value } from "../lib/format.js";
-  import { RAMP } from "../lib/ground.js";
+  import { ramp, tint } from "../lib/ground.js";
   import { mostRevised } from "../lib/known.js";
   import { reduced } from "../lib/motion.js";
+  import { veilUrl } from "../lib/peat.js";
+
+  let fibres = $state("");
+  onMount(() => {
+    veilUrl(1.6).then((url) => (fibres = url));
+    return () => URL.revokeObjectURL(fibres);
+  });
 
   let { archive } = $props();
   const SERIES = "oecd_gdp_growth";
@@ -41,11 +49,7 @@
   const least = $derived(Math.min(...list.map((r) => r[1]), 0));
   const x = (v) => TUBE + 60 + ((v - least) / (most - least)) * (width - TUBE - 100);
   const ticks = $derived(Array.from({ length: 4 }, (_, i) => i * 5).filter((t) => t >= least && t <= most));
-  const shade = (i) => {
-    const f = (1 - i / Math.max(last, 1)) * (RAMP.length - 1.001);
-    const k = Math.floor(f);
-    return `rgb(${RAMP[k].map((c, n) => Math.round(c + (RAMP[k + 1][n] - c) * (f - k)))})`;
-  };
+  const shade = (i) => `rgb(${ramp(1 - i / Math.max(last, 1)).map((c) => Math.round(c * tint(i)))})`;
   const walk = $derived(list.map((r, i) => `${i ? "L" : "M"}${x(r[1])} ${y(i)}`).join(""));
 
   function pick(event) {
@@ -97,21 +101,24 @@
               <stop offset=".6" stop-color="#000" stop-opacity=".08" />
               <stop offset="1" stop-color="#000" stop-opacity=".6" />
             </linearGradient>
-            <filter id="fibre" x="0" y="0" width="1" height="1">
-              <feTurbulence type="fractalNoise" baseFrequency=".05 .3" numOctaves="4" seed="4" />
-              <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  .95 0 0 0 -.36" />
-              <feComposite in2="SourceGraphic" operator="in" />
-            </filter>
+            <!-- Cut across, so both ends show the curve of the tube. -->
+            <clipPath id="tube">
+              <path d="M0 20q{TUBE / 2} 16 {TUBE} 0V{H - 20}q{-TUBE / 2} 16 {-TUBE} 0z" />
+            </clipPath>
           </defs>
           {#each ticks as t}
             <line class="rule" x1={x(t)} x2={x(t)} y1="14" y2={H - 20} />
             <text class="tick" x={x(t)} y={H - 2} text-anchor="middle">{t}%</text>
           {/each}
-          {#each list as r, i (r[2])}
-            <rect x="0" y={y(i) - band / 2} width={TUBE} height={band + 0.6} fill={shade(i)} />
-          {/each}
-          <rect x="0" y="20" width={TUBE} height={H - 40} filter="url(#fibre)" />
-          <rect x="0" y="20" width={TUBE} height={H - 40} fill="url(#round)" />
+          <g clip-path="url(#tube)">
+            <!-- Newest first, so each older band lies over the foot of the one above it. -->
+            {#each list as _, i}
+              {@const k = last - i}
+              <path d="M0 {y(k) - band / 2}q{TUBE / 2} 16 {TUBE} 0V{H}H0z" fill={shade(k)} />
+            {/each}
+            {#if fibres}<image href={fibres} x="-40" y="0" width="700" height="700" />{/if}
+            <rect x="0" y="0" width={TUBE} height={H} fill="url(#round)" />
+          </g>
           <path class="walk" d={walk} />
           <line class="pointer" x1={TUBE} x2={x(row[1])} y1={y(at)} y2={y(at)} />
           <rect class="chosen" x="-1" y={y(at) - Math.max(band / 2, 3)} width={TUBE + 2} height={Math.max(band, 6)} />

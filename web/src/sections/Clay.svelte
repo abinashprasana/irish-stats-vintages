@@ -52,9 +52,6 @@
 <svelte:window onscroll={pass} />
 
 <section id="method">
-  <svg class="edge" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true">
-    <path d="M0 0H1200V22C1150 34 1118 20 1060 30S960 52 900 40 800 16 730 26 640 50 570 44 470 20 400 30 300 54 230 42 110 18 60 28 14 34 0 30Z" />
-  </svg>
   <div class="top">
     <div>
       <h2>Down at the clay</h2>
@@ -137,15 +134,20 @@
     --lichen: #45504d;
     padding-bottom: 32px;
     color: var(--ink);
-    /* Peat ends in a ragged line. Under it is the pale clay of the lake that was there first. */
-    background: linear-gradient(#cfd2cb, #b9bfba);
+    isolation: isolate;
   }
-  .edge {
+  /* Peat ends in a ragged line. Under it is the pale clay of the lake that was there first. */
+  section::before {
+    --edge: clamp(26px, 4.4vw, 64px);
+    content: "";
     position: absolute;
-    inset: -1px 0 auto;
-    width: 100%;
-    height: clamp(26px, 4.4vw, 64px);
-    fill: var(--low);
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(#cfd2cb, #b9bfba);
+    mask:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 60' preserveAspectRatio='none'%3E%3Cpath d='M0 60H1200V22C1150 34 1118 20 1060 30S960 52 900 40 800 16 730 26 640 50 570 44 470 20 400 30 300 54 230 42 110 18 60 28 14 34 0 30Z'/%3E%3C/svg%3E")
+        0 0 / 100% var(--edge) no-repeat,
+      linear-gradient(#000, #000) 0 calc(var(--edge) - 1px) / 100% 100% no-repeat;
   }
   .top {
     display: grid;
@@ -157,6 +159,7 @@
     width: 100%;
     height: clamp(300px, 38vw, 540px);
     opacity: 0;
+    background: radial-gradient(40% 10% at 50% 87%, rgb(22 33 31 / 0.4), transparent);
     cursor: grab;
     touch-action: pan-y;
     transition: opacity 900ms var(--settle);

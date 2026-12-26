@@ -4,10 +4,11 @@
   import { onMount } from "svelte";
   import { read } from "../lib/data.js";
   import { dayLabel, periodLabel, value } from "../lib/format.js";
-  import { drawFlat, layerAt, shape } from "../lib/ground.js";
+  import { depthAt, drawFlat, shape } from "../lib/ground.js";
   import { air } from "../lib/air.svelte.js";
   import { createBackdrop, createBirds } from "../lib/backdrop.js";
   import { reduced } from "../lib/motion.js";
+  import { peat } from "../lib/peat.js";
 
   const SERIES = "oecd_unemployment_rate";
   const UNIT = "%";
@@ -22,6 +23,7 @@
   let deep = $state(false); // true once the 3D ground is drawn
   let dug = $state(false);
   let flat, canvas, field, art, moving, sky;
+  let card = $state();
   let alive = $state(false);
   let backdrop = $state.raw(null);
   let scene;
@@ -31,6 +33,14 @@
   const day = $derived(ground?.days[layer]);
   const known = $derived(ground?.layers[layer][month]);
   const latest = $derived(ground?.layers[newest][month]);
+  const past = $derived(ground?.periods[ground.ends[layer]]);
+  // Says what the dark ground is, wherever there is room beside the end of the line.
+  const beyond = $derived.by(() => {
+    if (!view?.end || !card) return false;
+    const { x, y } = view.end;
+    if (x + 190 > field.clientWidth) return false;
+    return !(x + 190 > card.offsetLeft && y + 50 > card.offsetTop && y < card.offsetTop + card.offsetHeight);
+  });
   const first = $derived(ground?.layers[ground.starts[month]][month]);
 
   async function load() {
@@ -59,18 +69,20 @@
   // The flat ground is drawn at once. The 3D one is fetched after it and fades in over it.
   $effect(() => {
     if (!ground || scene) return;
-    drawFlat(flat, ground, newest);
+    peat.then(() => scene || drawFlat(flat, ground, layer));
     const start = async () => {
       try {
-        const { createScene } = await import("../lib/scene.js");
+        const [{ createScene }, fibres] = await Promise.all([import("../lib/scene.js"), peat]);
         scene = createScene(canvas, ground, {
           base: import.meta.env.BASE_URL,
-          still: air.still,
+          still: reduced,
+          fibres,
           onframe: (next) => {
             view = next;
             deep = true;
           },
         });
+        scene.calm(air.still);
         scene.set(layer, month);
       } catch (error) {
         console.warn("3D is not available, keeping the flat ground.", error);
@@ -82,11 +94,14 @@
   $effect(() => {
     const [k, i] = [layer, month];
     if (!ground) return;
-    if (scene) scene.set(k, i);
+    if (scene) held || scene.set(k, i);
     else drawFlat(flat, ground, k);
   });
 
-  $effect(() => scene?.calm(air.still));
+  $effect(() => {
+    const { still } = air; // read first, or a scene that loads later would never hear of a change
+    scene?.calm(still);
+  });
 
   // The painting moves only while it is on screen and movement is wanted.
   $effect(() => {
@@ -121,12 +136,19 @@
   function drag(event) {
     if (!held) return;
     const box = field.getBoundingClientRect();
-    const across = (event.clientX - box.left - held.x) / box.width;
-    month = Math.round(Math.min(Math.max((across - 0.03) / 0.94, 0), 1) * (ground.periods.length - 1));
-    layer = layerAt(ground, month, scene.height(event.clientY - box.top - held.y));
+    const share = ((event.clientX - box.left - held.x) / box.width - 0.03) / 0.94;
+    const column = Math.min(Math.max(share, 0), 1) * (ground.periods.length - 1);
+    month = Math.round(column);
+    const depth = depthAt(ground, month, scene.height(event.clientY - box.top - held.y));
+    layer = Math.round(depth);
+    // The corer follows the hand between layers, and settles on one when let go.
+    scene.set(depth, column, true);
     dug = true;
   }
-  const release = () => (held = null);
+  function release() {
+    held = null;
+    scene.set(layer, month);
+  }
 
   function look(event) {
     if (event.pointerType !== "mouse" || reduced) return;
@@ -169,9 +191,18 @@
         <span
           class="year"
           class:later={Number(mark.year) > Number(day.slice(0, 4))}
+          class:under={mark.y > view.level - 26 && mark.y < view.level + 36}
           style:translate="0 {mark.y}px">{mark.year}</span
         >
       {/each}
+      {#if layer !== newest}
+        <span class="level" style:translate="0 {view.level}px">{dayLabel(day)}</span>
+      {/if}
+      {#if beyond}
+        <span class="beyond" style:translate="{view.end.x + 14}px {view.end.y}px">
+          Nothing out yet after {periodLabel(past)}
+        </span>
+      {/if}
       <div
         class="handle"
         role="presentation"
@@ -191,7 +222,7 @@
         <button onclick={load}>Try again</button>
       </div>
     {:else if ground}
-      <div class="card">
+      <div class="card" bind:this={card}>
         <p class="when">Known by {dayLabel(day)}</p>
         <p class="what">Unemployment in {periodLabel(period)}</p>
         <p class="figure" aria-live="polite">
@@ -247,7 +278,7 @@
     --top: 74svh;
     position: relative;
     min-height: 640px;
-    background: linear-gradient(var(--sky), var(--mist) 40svh, var(--deep) 100svh);
+    background: linear-gradient(var(--sky), var(--mist) 40svh, var(--deep) 100svh, transparent 125svh);
     overflow: clip;
   }
   .bog {
@@ -294,6 +325,8 @@
     width: 100%;
     height: 100%;
     display: block;
+    /* The cut runs out into the peat the rest of the page is set on. */
+    mask-image: linear-gradient(#000 82%, transparent);
   }
   .deep {
     opacity: 0;
@@ -311,13 +344,37 @@
     top: 0;
     left: var(--gutter);
     margin-top: -1.5em;
-    font: 500 12px/1 var(--text);
+    font: 500 13px/1 var(--text);
     color: var(--cotton);
     text-shadow: 0 0 6px var(--deep), 0 0 2px var(--deep);
     transition: opacity 300ms;
   }
   .year.later {
-    opacity: 0.55;
+    opacity: 0.7;
+  }
+  .year.under {
+    opacity: 0;
+  }
+  .level,
+  .beyond {
+    position: absolute;
+    top: 0;
+    left: 0;
+    font: 600 13px/1 var(--text);
+    white-space: nowrap;
+  }
+  .level {
+    left: var(--gutter);
+    margin: -30px 0 0 -8px;
+    padding: 5px 8px;
+    border-radius: 4px;
+    background: var(--deep);
+    color: var(--asphodel);
+  }
+  .beyond {
+    margin-top: 6px;
+    font-weight: 500;
+    color: var(--lichen);
   }
   .handle {
     position: absolute;
@@ -346,9 +403,21 @@
     position: absolute;
     right: var(--gutter);
     bottom: 7svh;
+    z-index: 1;
     width: min(380px, calc(100% - 2 * var(--gutter)));
     display: grid;
     gap: 6px;
+  }
+  /* Dark peat behind the words, for when the ground reaches this far. */
+  .card::before {
+    content: "";
+    position: absolute;
+    inset: -26px -34px;
+    z-index: -1;
+    border-radius: 30px;
+    background: var(--deep);
+    opacity: 0.9;
+    filter: blur(16px);
   }
   .when {
     color: var(--asphodel);
@@ -402,8 +471,8 @@
     font: 600 16px/1 var(--text);
     cursor: pointer;
   }
-  /* On a phone the reading gets its own ground, under the oldest layer. */
-  @media (max-width: 700px) {
+  /* On a narrow screen the reading gets its own ground, under the oldest layer. */
+  @media (max-width: 1099px) {
     .field {
       --ground: 88svh;
       height: auto;
@@ -421,6 +490,11 @@
       bottom: auto;
       width: auto;
     }
+    .card::before {
+      display: none;
+    }
+  }
+  @media (max-width: 700px) {
     .figure {
       font-size: 68px;
     }
