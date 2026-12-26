@@ -19,20 +19,25 @@
   const never = $derived(all.filter((x) => x.r.band_status === "not_comparable"));
   const gdp = $derived(long.find((x) => x.s.series_id === "oecd_gdp_growth"));
 
-  // Each range is drawn on its own scale, with the first figure in the middle.
-  const place = (band, v) => 50 + (v / (Math.max(Math.abs(band.p10), Math.abs(band.p90)) || 1)) * 46;
+  // Growth and unemployment are both in points, so they share a scale and can be compared by eye.
+  const top = $derived(Math.max(...long.flatMap((x) => x.r.horizons.map((h) => h.mean_absolute_revision))));
+  const reach = (band) => Math.max(Math.abs(band.p10), Math.abs(band.p90)) || 1;
+  const widest = $derived(Math.max(...long.map((x) => reach(x.r.band))));
+  // The first figure is in the middle.
+  const place = (v, scale) => 50 + (v / scale) * 46;
   const list = (names) => new Intl.ListFormat("en-IE").format(names);
 </script>
 
-{#snippet range(s, r)}
+{#snippet range(s, r, scale)}
   <div
     class="range"
     role="img"
     aria-label="Eight in ten ended between {change(r.band.p10, s.unit)} and {change(r.band.p90, s.unit)} from the first figure"
   >
     <span class="ground"></span>
-    <span class="spread" style:left="{place(r.band, r.band.p10)}%" style:right="{100 - place(r.band, r.band.p90)}%"></span>
+    <span class="spread" style:left="{place(r.band.p10, scale)}%" style:right="{100 - place(r.band.p90, scale)}%"></span>
     <span class="start"></span>
+    <span class="middle">first figure</span>
     <span class="end" style:left="0">{change(r.band.p10, s.unit)}</span>
     <span class="end" style:right="0">{change(r.band.p90, s.unit)}</span>
   </div>
@@ -45,7 +50,7 @@
       After a year, Irish GDP growth had moved by
       {points(gdp.r.horizons[0].mean_absolute_revision)} on average.
       {#if Math.abs(gdp.r.horizons[0].t_statistic) < 2}
-        The ups and downs nearly cancel out, so first figures don't lean one way. They're just early.
+        The ups and downs nearly cancel out, so first figures don’t lean one way. They’re just early.
       {:else}
         First figures have leaned {gdp.r.horizons[0].mean_revision > 0 ? "low" : "high"}.
       {/if}
@@ -54,7 +59,6 @@
 
   <div class="long">
     {#each long as { s, r } (s.series_id)}
-      {@const top = Math.max(...r.horizons.map((h) => h.mean_absolute_revision))}
       <article>
         <h3>{nameOf(s)}</h3>
         <p class="sub">Average move from the first figure</p>
@@ -68,7 +72,7 @@
           {/each}
         </ul>
         <p class="sub">Where eight in ten have ended up by now</p>
-        {@render range(s, r)}
+        {@render range(s, r, widest)}
         <p class="sub">{r.periods_counted} periods, {r.summary.revised_periods} of them corrected.</p>
       </article>
     {/each}
@@ -81,7 +85,7 @@
         {#if r.band.p10 === r.band.p90}
           <p>Hardly ever moves. {r.summary.revised_periods} of {r.periods_counted} first figures has changed.</p>
         {:else}
-          {@render range(s, r)}
+          {@render range(s, r, reach(r.band))}
           <p class="sub">{r.periods_counted} periods, {r.summary.revised_periods} of them corrected.</p>
         {/if}
       </article>
@@ -99,7 +103,7 @@
   </div>
   {#if never.length}
     <p class="sub">
-      No range is given for {list(never.map((x) => (x.s.series_id === "gdp_constant_prices" ? "the CSO's GDP" : nameOf(x.s).toLowerCase())))}.
+      No range is given for {list(never.map((x) => (x.s.series_id === "gdp_constant_prices" ? "the CSO’s GDP" : nameOf(x.s).toLowerCase())))}.
       Their levels are restated every year, which moves every quarter at once.
     </p>
   {/if}
@@ -138,10 +142,14 @@
   }
   .ages li {
     display: grid;
-    grid-template-columns: 78px 1fr auto;
+    grid-template-columns: 78px 1fr 92px;
     align-items: center;
     gap: 12px;
     font-size: 15px;
+  }
+  .ages strong {
+    text-align: right;
+    white-space: nowrap;
   }
   .stake {
     height: 12px;
@@ -173,6 +181,13 @@
     width: 3px;
     height: 25px;
     background: var(--heather-light);
+  }
+  .middle {
+    left: 50%;
+    bottom: 0;
+    translate: -50%;
+    font-size: 14px;
+    color: var(--heather-light);
   }
   .end {
     bottom: 0;

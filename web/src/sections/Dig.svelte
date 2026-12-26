@@ -3,11 +3,12 @@
   import { ticks } from "d3-array";
   import { read } from "../lib/data.js";
   import { dayLabel, isPercent, periodLabel, unitLabel, value } from "../lib/format.js";
-  import { columnX, drawFlat, shape } from "../lib/ground.js";
+  import { columnX, depthAt, drawFlat, shape, surface } from "../lib/ground.js";
   import { mostRevised } from "../lib/known.js";
   import { nameOf } from "../lib/names.js";
   import { reduced } from "../lib/motion.js";
   import { peat } from "../lib/peat.js";
+  import Slider from "../lib/Slider.svelte";
 
   let { series } = $props();
   const FIT = { view: 9.4, top: 0.15 };
@@ -83,7 +84,19 @@
     const across = (event.clientX - box.left) / box.width;
     const n = ground.periods.length;
     month = Math.round(Math.min(Math.max((across - 0.03) / 0.94, 0), 1) * (n - 1));
+    if (view !== "layers") return;
+    const down = (event.clientY - box.top) / box.height;
+    layer = Math.round(depthAt(ground, month, (FIT.top - down) * FIT.view));
+    playing = false;
   }
+  // Where the chosen period meets the chosen date.
+  const spot = $derived(
+    ground && now[month] !== undefined && now[month] !== null
+      ? view === "layers"
+        ? (FIT.top - surface(ground, layer, month) / FIT.view) * height
+        : py(now[month])
+      : null,
+  );
 
   const px = (i) => (columnX(i, ground.periods.length) + 0.5) * width;
   const seen = $derived([...now, ...latest].filter((v) => v !== undefined && v !== null));
@@ -112,7 +125,7 @@
 
 <section id="dig">
   <h2>Dig anywhere</h2>
-  <p class="lede">Pick a series, then a date. You'll see only what had been published by then.</p>
+  <p class="lede">Pick a series and dig to a date. You’ll see only what had been published by then.</p>
 
   <div class="names" role="group" aria-label="Series">
     {#each series as s (s.series_id)}
@@ -121,13 +134,16 @@
   </div>
 
   {#if failed}
-    <p>This series didn't load.</p>
+    <p>This series didn’t load.</p>
     <button class="button" onclick={() => load(id)}>Try again</button>
   {:else if ground}
     <div class="bar">
-      <p class="known">Known by <strong>{dayLabel(day)}</strong></p>
+      <div class="known">
+        <p>Known by <strong>{dayLabel(day)}</strong></p>
+        <Slider label="Date" unseen max={newest} bind:value={layer} oninput={() => (playing = false)} text={dayLabel(day)} />
+      </div>
       <button class="button" onclick={replay} aria-pressed={playing} disabled={ground.count < 2}>
-        {playing ? "Stop" : "Play it from the start"}
+        {playing ? "Stop" : "Play from the start"}
       </button>
       <div class="views" role="group" aria-label="Show as">
         <button class="pill" aria-pressed={view === "layers"} onclick={() => (view = "layers")}>Layers</button>
@@ -135,14 +151,15 @@
       </div>
     </div>
 
-    <!-- The sliders below do the same by keyboard. -->
-    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <!-- The sliders do the same by keyboard. A click, not a press, so scrolling past on a phone
+         changes nothing. -->
+    <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
     <div
       class="plate"
       class:chart={view === "chart"}
       bind:clientWidth={width}
       style:height="{height}px"
-      onpointerdown={pick}
+      onclick={pick}
       onpointermove={(e) => (e.pointerType === "mouse" && e.buttons === 1 ? pick(e) : null)}
     >
       {#if view === "layers"}
@@ -158,6 +175,7 @@
           <path class="now" d={trace(now)} />
         {/if}
         <line class="chosen" x1={px(month)} x2={px(month)} y1="0" y2={height - 24} />
+        {#if spot !== null}<circle class="spot" cx={px(month)} cy={spot} r="7" />{/if}
         {#each years as { i, year } (year)}
           <text class="tick year" x={px(i)} y={height - 8}>{year}</text>
         {/each}
@@ -166,7 +184,7 @@
     <p class="caption">
       {nameOf(entry)}, {unitLabel(unit)}.
       {#if view === "chart"}
-        Gold is what was known then. The thin line is today's version.
+        Gold is what was known then. The thin line is today’s version.
       {:else}
         One layer for each release held. Heights show the shape, not a scale.
       {/if}
@@ -175,14 +193,17 @@
 
     <div class="read">
       <div class="controls">
-        <label>
-          <span>Date</span>
-          <input type="range" min="0" max={newest} bind:value={layer} oninput={() => (playing = false)} aria-valuetext={dayLabel(day)} />
-        </label>
-        <label>
-          <span>Period</span>
-          <input type="range" min="0" max={ground.periods.length - 1} bind:value={month} aria-valuetext={periodLabel(period)} />
-        </label>
+        <Slider
+          label="Period"
+          max={ground.periods.length - 1}
+          bind:value={month}
+          text={periodLabel(period)}
+        />
+        <p class="note">
+          {view === "layers"
+            ? "Or pick any spot in the ground. Across is the period, down is the date."
+            : "Or pick any spot on the chart."}
+        </p>
       </div>
       <div>
         <h3>{periodLabel(period)}</h3>
@@ -190,7 +211,7 @@
       </div>
       <div class="history">
         <h3>{history.length === 1 ? "The only version so far" : `All ${history.length} versions`}</h3>
-        <ol>
+        <ol class:more={history.length > 5}>
           {#each [...history].reverse() as h (h.k)}
             <li class:later={h.k > layer}>
               <span>{value(h.v, unit, true)}</span>
@@ -231,8 +252,21 @@
     margin-bottom: 16px;
   }
   .known {
+    flex: 1 1 280px;
+    max-width: 440px;
     margin-right: auto;
+  }
+  .known p {
     font-size: 21px;
+  }
+  .note {
+    font-size: 14px;
+    color: var(--lichen);
+  }
+  .spot {
+    fill: var(--deep);
+    stroke: var(--asphodel);
+    stroke-width: 4;
   }
   .known strong {
     color: var(--asphodel);
@@ -299,11 +333,6 @@
     gap: 14px;
     align-content: start;
   }
-  label {
-    display: grid;
-    font-size: 14px;
-    color: var(--lichen);
-  }
   h3 {
     font: 600 17px/1.3 var(--text);
   }
@@ -317,9 +346,15 @@
     list-style: none;
     margin: 10px 0 0;
     padding: 0;
-    max-height: 210px;
+    max-height: 214px;
     overflow: auto;
-    scrollbar-color: var(--lichen) transparent;
+    scrollbar-width: thin;
+    scrollbar-color: rgb(201 195 178 / 0.5) transparent;
+  }
+  /* Fades where there is more to scroll to. */
+  ol.more {
+    padding-bottom: 28px;
+    mask-image: linear-gradient(#000 calc(100% - 44px), transparent);
   }
   li {
     display: flex;
@@ -358,6 +393,12 @@
   }
   /* The names run off the side on a phone, to be swiped, not stacked five deep. */
   @media (max-width: 700px) {
+    .bar {
+      gap: 12px 8px;
+    }
+    .bar .known {
+      flex-basis: 100%;
+    }
     .names {
       flex-wrap: nowrap;
       margin: 24px calc(-1 * var(--gutter)) 20px;

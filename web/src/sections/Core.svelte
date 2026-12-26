@@ -8,6 +8,7 @@
   import { mostRevised } from "../lib/known.js";
   import { reduced } from "../lib/motion.js";
   import { veilUrl } from "../lib/peat.js";
+  import Slider from "../lib/Slider.svelte";
 
   let fibres = $state("");
   onMount(() => {
@@ -79,19 +80,21 @@
             Version {at + 1}, {monthOf(row)}. {change(row[1] - list[0][1], unit)} from the first.
           {/if}
         </p>
-        <label>
-          <span>Version</span>
-          <input type="range" min="0" max={last} bind:value={at} aria-valuetext="{value(row[1], unit)}, {monthOf(row)}" />
-        </label>
+        <div class="versions">
+          <Slider label="Version" max={last} bind:value={at} text="{value(row[1], unit)}, {monthOf(row)}" />
+        </div>
       </div>
 
       <div class="core" bind:clientWidth={width}>
+        <!-- The slider does the same by keyboard. -->
+        <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
         <svg
+          class:first={at === 0}
           viewBox="0 0 {width} {H}"
           height={H}
           role="img"
           aria-label="Every published value for {periodLabel(found.period)}, from {value(list[0][1], unit)} to {value(list[last][1], unit)}"
-          onpointerdown={pick}
+          onclick={pick}
           onpointermove={(e) => (e.pointerType === "mouse" ? pick(e) : null)}
         >
           <defs>
@@ -135,7 +138,7 @@
           {/each}
         </svg>
         <p class="note">
-          Newest at the top. Figures from the OECD's monthly editions, with growth worked out here
+          Newest at the top. Figures from the OECD’s monthly editions, with growth worked out here
           from the levels in each one.
         </p>
       </div>
@@ -157,8 +160,7 @@
     align-items: center;
     padding: 40px var(--gutter);
   }
-  .words,
-  label {
+  .words {
     display: grid;
     gap: 14px;
   }
@@ -178,22 +180,23 @@
     min-height: 3.1em;
     color: var(--lichen);
   }
-  label {
-    gap: 2px;
+  .versions {
     max-width: 420px;
-    font-size: 14px;
-    color: var(--lichen);
   }
   .core {
     min-width: 0;
   }
   svg {
+    --picked: var(--asphodel);
     display: block;
     width: 100%;
     height: auto;
     max-height: 72svh;
     cursor: pointer;
     overflow: visible;
+  }
+  svg.first {
+    --picked: var(--heather-light);
   }
   .rule {
     stroke: rgb(246 244 236 / 0.12);
@@ -208,12 +211,12 @@
     stroke-width: 1.2;
   }
   .pointer {
-    stroke: var(--asphodel);
+    stroke: var(--picked);
     stroke-width: 1.5;
   }
   .chosen {
     fill: none;
-    stroke: var(--asphodel);
+    stroke: var(--picked);
     stroke-width: 2.5;
   }
   .dot {
@@ -222,9 +225,11 @@
   .dot.first {
     fill: var(--heather-light);
   }
-  .dot.now,
-  .dot.on {
+  .dot.now {
     fill: var(--asphodel);
+  }
+  .dot.on {
+    fill: var(--picked);
   }
   .note {
     margin-top: 14px;

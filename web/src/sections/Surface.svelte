@@ -9,6 +9,7 @@
   import { createBackdrop, createBirds } from "../lib/backdrop.js";
   import { reduced } from "../lib/motion.js";
   import { peat } from "../lib/peat.js";
+  import Slider from "../lib/Slider.svelte";
 
   const SERIES = "oecd_unemployment_rate";
   const UNIT = "%";
@@ -212,13 +213,21 @@
         onpointerup={release}
         onpointercancel={release}
       >
-        {#if !dug}<span class="hint">Drag down</span>{/if}
+        <!-- The reading goes with the corer, since the full one can be off the screen. -->
+        <span class="hint" class:reading={dug} class:left={view.handle.x > field.clientWidth - 230}>
+          {#if !dug}
+            Drag down
+          {:else}
+            {periodLabel(period)}
+            <strong>{known === undefined ? "not out yet" : value(known, UNIT)}</strong>
+          {/if}
+        </span>
       </div>
     {/if}
 
     {#if failed}
       <div class="card">
-        <p>The figures didn't load.</p>
+        <p>The figures didn’t load.</p>
         <button onclick={load}>Try again</button>
       </div>
     {:else if ground}
@@ -236,36 +245,28 @@
           {#if known === undefined}
             Dig back up and it appears.
           {:else if layer === newest}
-            That's the latest figure. It was first published as <em>{value(first, UNIT)}</em>.
+            That’s the latest figure. It was first published as <em>{value(first, UNIT)}</em>.
           {:else if known === latest}
-            It's the same today.
+            It’s the same today.
           {:else}
             Today the same month reads <strong>{value(latest, UNIT)}</strong>.
           {/if}
         </p>
-        <label>
-          <span>Date you're looking from</span>
-          <input
-            type="range"
-            min="0"
-            max={newest}
-            bind:value={layer}
-            oninput={() => (dug = true)}
-            aria-valuetext={dayLabel(day)}
-          />
-        </label>
-        <label>
-          <span>Month you're asking about</span>
-          <input
-            type="range"
-            min="0"
-            max={ground.periods.length - 1}
-            bind:value={month}
-            aria-valuetext={periodLabel(period)}
-          />
-        </label>
+        <Slider
+          label="Date you’re looking from"
+          max={newest}
+          bind:value={layer}
+          oninput={() => (dug = true)}
+          text={dayLabel(day)}
+        />
+        <Slider
+          label="Month you’re asking about"
+          max={ground.periods.length - 1}
+          bind:value={month}
+          text={periodLabel(period)}
+        />
         <p class="source">
-          Every layer is one monthly edition of the OECD's figures for Ireland. Heights show the
+          Every layer is one monthly edition of the OECD’s figures for Ireland. Heights show the
           shape, not a scale.
         </p>
       </div>
@@ -399,6 +400,18 @@
     font: 600 14px/1 var(--text);
     white-space: nowrap;
   }
+  .hint.reading {
+    padding: 9px 12px;
+    font-weight: 500;
+  }
+  .hint.left {
+    left: auto;
+    right: calc(100% + 2px);
+  }
+  .hint strong {
+    margin-left: 6px;
+    color: var(--asphodel);
+  }
   .card {
     position: absolute;
     right: var(--gutter);
@@ -442,19 +455,6 @@
     color: var(--heather-light);
     font-style: normal;
     font-weight: 600;
-  }
-  label {
-    display: grid;
-    gap: 2px;
-    margin-top: 8px;
-    font-size: 14px;
-    color: var(--lichen);
-  }
-  input {
-    width: 100%;
-    height: 32px;
-    margin: 0;
-    accent-color: var(--asphodel);
   }
   .source {
     margin-top: 10px;

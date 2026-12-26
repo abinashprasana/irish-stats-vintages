@@ -28,12 +28,12 @@
 </script>
 
 <section id="this-week">
-  <h2>This week's layer</h2>
+  <h2>This week’s layer</h2>
   {#if fresh.length}
     <p class="lede">What the sources have published in the last seven days.</p>
   {:else}
     <p class="lede">
-      Nothing changed this week. That happens.{shown.length ? " Here's what settled last." : ""}
+      Nothing changed this week. That happens.{shown.length ? " Here’s what settled last." : ""}
     </p>
   {/if}
 
