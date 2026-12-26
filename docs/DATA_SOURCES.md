@@ -56,7 +56,7 @@ Quirks:
 * From about 10 December 2026, `includeHistory=true` no longer adds `ACTION`, `VALID_FROM` or
   `VALID_TO`, in CSV, SDMX-ML or JSON. The only date left is the response's own, the time of the
   request. ECB values captured since then are dated when they were fetched. Checked on
-  14 December 2026.
+  14 and 26 December 2026.
 * `updatedAfter` returns only changed rows, and without `VALID_FROM`. The capture therefore fetches
   the whole series each time and compares hashes.
 * The HICP series lists months from 1989 with no value before 1997.
@@ -91,6 +91,9 @@ Quirks, checked on 30 November 2026:
   version only when its value differs from the last one stored for that period.
 * Values carry float noise, for example `4.09999999999999`. They are rounded to the `DECIMALS`
   column before comparing.
+* The newest edition can be missing from an answer and return days later. Retail trade edition
+  `202612` was served on 13 December 2026, missing on the 14th, back on the 18th, missing on the
+  19th and back on the 22nd, with the same values each time. Reason unverified.
 * Irish consumer prices are not in the database for Ireland.
 * Rebases: retail trade and industrial production were rescaled in the October 2018 edition, every
   period by the same ratio (0.903 and 0.63). GDP volume levels shift each summer when the CSO

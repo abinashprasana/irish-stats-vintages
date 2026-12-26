@@ -37,7 +37,7 @@
 [![OECD](https://img.shields.io/badge/data-OECD-0B3C6B?style=flat-square)](https://data-explorer.oecd.org)
 [![Internet Archive](https://img.shields.io/badge/data-Internet%20Archive-555555?style=flat-square&logo=internetarchive&logoColor=white)](https://web.archive.org)
 <br/>
-[![Tests](https://img.shields.io/badge/tests-70%20Python%20%C2%B7%208%20web%20%C2%B7%2031%20dbt-2ea44f?style=flat-square)](tests/)
+[![Tests](https://img.shields.io/badge/tests-81%20Python%20%C2%B7%208%20web%20%C2%B7%2034%20dbt-2ea44f?style=flat-square)](tests/)
 [![Last commit](https://img.shields.io/github/last-commit/abinashprasana/irish-stats-vintages?style=flat-square&label=last%20capture%20or%20change)](https://github.com/abinashprasana/irish-stats-vintages/commits/main)
 
 <br/>
@@ -259,8 +259,8 @@ A value is dated by the source's own timestamp where that can be trusted, and ne
 | `GET /series/{id}/asof?date=2017-05-01` | What was known at the end of that day, UTC |
 | `GET /series/{id}/vintages?period=2016-Q4` | Every version of one period |
 | `GET /series/{id}/history` | Every version of a series at once, for the date slider |
-| `GET /series/{id}/revisions` | How first releases compare with today's values, with a band once there's enough history |
-| `GET /feed/changes?since=2026-11-23` | What the sources published since that date |
+| `GET /series/{id}/revisions` | How first releases compare with today's values, with a band once there's enough history, and how far they had moved after 1, 2 and 3 years |
+| `GET /feed/changes?since=2026-11-23` | What the sources published since that date, plus anything captured late since then |
 | `GET /health` | Whether the database can be read and when each source was last asked |
 | `GET /summary` | The same answer for the website, because privacy blockers stop pages calling `/health` |
 
@@ -336,8 +336,8 @@ The as-of rule is written once, as a DuckDB table macro, and the database models
 
 | Layer | What it covers | Count |
 |:--|:--|--:|
-| 🐍 Python (pytest, Hypothesis) | Capture, parsing of JSON-stat and SDMX, the dating rules, the as-of query as property tests, OECD editions, archive loading, every endpoint, CORS and headers | **70** |
-| 🧱 dbt | Checks that values are present, unique and from the allowed list, on the models and sources | **31** |
+| 🐍 Python (pytest, Hypothesis) | Capture, parsing of JSON-stat and SDMX, the dating rules, the as-of query as property tests, OECD editions, archive loading, revision measures, the weekly feed, every endpoint, CORS and headers | **81** |
+| 🧱 dbt | Checks that values are present, unique and from the allowed list, on the models and sources | **34** |
 | 🧩 Web (Vitest) | Number, period and unit formatting, and day counting | **8** |
 
 CI runs them all, plus lint and a production build of the site, on every push. No test calls a live source.
@@ -360,7 +360,8 @@ CI runs them all, plus lint and a production build of the site, on every push. N
 <br/>
 
 - Asking about a date before the first capture can still return CSO or ECB values, placed there by the source's own timestamp. The answer says so.
-- Revisions are pooled across periods of different ages, so older periods have had longer to move.
+- The revision band pools periods of different ages, so older periods have had longer to move. The API's `horizons` compare every period at the same age instead, but so far only the OECD series have enough history for them.
+- The OECD's retail index has one decimal, so rounding alone could explain a growth change of 0.1 points. Those changes are kept and marked `within_rounding`.
 - If a source changes a unit or index base, that series stops until the configuration is updated. A rebase that keeps the same unit label would look like a mass revision.
 - A value that changes and changes back between two captures is never seen.
 - GitHub runs scheduled workflows on a best-effort basis, so a capture can run hours late or be skipped.
@@ -424,7 +425,7 @@ To capture new data the way the daily workflow does, set `CONTACT` to a web addr
 
 ```bash
 uv run dbt parse --project-dir dbt --profiles-dir dbt
-uv run dagster asset materialize -f orchestration/definitions.py --select "raw_cso,raw_ecb,raw_oecd,capture/observations,capture/series,stg_cso,stg_ecb,stg_oecd,vintages,mart_asof,mart_release_diff,mart_revisions,mart_series_catalogue,capture_health"
+uv run dagster asset materialize -f orchestration/definitions.py --select "raw_cso,raw_ecb,raw_oecd,capture/observations,capture/series,stg_cso,stg_ecb,stg_oecd,vintages,mart_asof,mart_release_diff,mart_revisions,mart_revision_horizons,mart_series_catalogue,capture_health"
 ```
 
 </details>

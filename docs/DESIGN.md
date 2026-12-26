@@ -46,6 +46,14 @@ is stored only if its value differs from the last one stored for that period at 
 so fetching the same history again adds nothing, and a new edition adds only what it changed.
 A period missing from a later edition is not read as withdrawn.
 
+An edition can change during its month. If a value changes and then changes back, the return is
+stored too. An edition dated before the last capture that was ingested, but not in it, is dated
+when we fetched it, by the same rule as any other value.
+
+The newest edition can also vanish and come back: the retail edition for December 2026 was missing
+on 14 and 19 December and present on the days around them. Editions already stored are skipped by
+date, so an answer without the newest one changes nothing.
+
 GDP and retail volume are compared as growth on the previous period, computed inside each edition
 and rounded to two and one decimals. A rebase multiplies a whole edition by one number, which
 growth cancels. Rounding can still move a growth figure by one step in the last decimal.
@@ -106,7 +114,35 @@ The band is the 10th, 25th, 50th, 75th and 90th percentile of past revisions. It
 when at least `min_periods` periods count, set to 8 in `config/settings.yaml`. Eight is a design
 choice, not a statistical rule, and quantiles from so few points are rough.
 
-Limits: periods of different ages are pooled, so older periods have had longer to be revised.
+Limits: the band pools periods of different ages, so older periods have had longer to be revised.
+
+### At a fixed age
+
+`horizons` compares each first value with the value known 12, 24 and 36 months later, the way the
+OECD does ([McKenzie 2006](https://one.oecd.org/document/STD/DOC(2006)2/en/pdf)). Every period is
+then the same age. For each age it gives the mean revision, the mean absolute revision, that size
+relative to the later values, and for growth the share of periods that kept their sign.
+
+The mean revision comes with a t-statistic, to show whether first values lean one way. Revisions
+to neighbouring periods move together, so it uses Newey-West standard errors, which allow for
+that. [Casey and Smyth 2016](https://esr.ie/index.php/esr/article/view/505/125) correct for the same
+problem and find no significant mean revision in Irish GDP growth. The figures here agree: on
+26 December 2026 the mean after a year was +0.06 points with a t-statistic of 0.2, although the
+average size of a revision was 1.9 points. Their data is year on year, so sizes are not comparable.
+
+Values are read at the end of a month, since OECD editions are dated by month. An age is given
+only when `min_periods` periods have reached it. Periods first held from an Internet Archive copy
+are left out: copies have gaps, so the value held a year later can be an older one.
+
+### Rounding
+
+Growth is computed from published levels, which are rounded. The OECD's retail index has one
+decimal, so rounding can move its monthly growth by a step of 0.1 with nothing revised. On
+26 December 2026 that could explain 717 of the 1,750 changes between editions. The `rounding`
+setting in `config/series.yaml` marks changes that small as `within_rounding`. They are still
+stored and counted, since rounding is a possible reason and not a known one. GDP needs no such
+mark: even if every level were rounded to the nearest million euro, that could explain only 3 of the
+109 smallest growth changes.
 
 Series whose levels are re-referenced every year (`levels_comparable: false` in the config) get
 no revision statistics and say why.
@@ -116,7 +152,14 @@ no revision statistics and say why.
 For one ISO week it lists every change the sources published in that week. It is windowed on
 publication, not on when this archive noticed: a change found by comparing an old archived copy
 with a new capture happened some time in between. Each revision names when the version it is
-compared with was published, since that can be several releases back. A period seen for the
+compared with was published, since that can be several releases back.
+
+Each change is in exactly one feed. If a capture was down and a change is first seen after its week
+has ended, it goes in the feed for the week it was captured, marked `late`. The week's job writes
+every finished week that has no file, so a run GitHub drops is made up by the next one. Feeds
+already written are left alone.
+
+A period seen for the
 first time is `new` only if it was the newest period in its release, by the same rule as the
 revision band. Otherwise it is `first_held`: the source published it in an earlier release
 that no copy here holds. A series' first capture is reported as the start of its record, not as
@@ -139,7 +182,14 @@ unexpected shape or unit is kept as evidence and its series stops, so later resp
 applied out of order. The run record in `data/runs.jsonl` lists errors and stale series, and the
 `capture_health` asset fails the run after everything that worked has been stored.
 
-A check inside the daily job cannot notice that the job has stopped being scheduled.
+A check inside the daily job cannot notice that the job has stopped being scheduled, so the weekly
+job runs the same freshness check. Nothing notices if GitHub stops running both.
+
+A source with no timestamp of its own counts as updated only when its answer changes. Otherwise a
+series that had stopped would look fresh every day.
+
+Both jobs commit data, so they take turns. A waiting run is queued, not cancelled, and checks out
+the branch as it is when it starts.
 
 ## Where later work would attach
 
