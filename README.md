@@ -36,7 +36,7 @@
 [![OECD](https://img.shields.io/badge/data-OECD-0B3C6B?style=flat-square)](https://data-explorer.oecd.org)
 [![Internet Archive](https://img.shields.io/badge/data-Internet%20Archive-555555?style=flat-square&logo=internetarchive&logoColor=white)](https://web.archive.org)
 <br/>
-[![Tests](https://img.shields.io/badge/tests-91%20Python%20%C2%B7%2017%20web%20%C2%B7%2034%20dbt-2ea44f?style=flat-square)](tests/)
+[![Tests](https://img.shields.io/badge/tests-91%20Python%20%C2%B7%2018%20web%20%C2%B7%2034%20dbt-2ea44f?style=flat-square)](tests/)
 [![Last commit](https://img.shields.io/github/last-commit/abinashprasana/irish-stats-vintages?style=flat-square&label=last%20capture%20or%20change)](https://github.com/abinashprasana/irish-stats-vintages/commits/main)
 
 <br/>
@@ -338,7 +338,7 @@ The as-of rule is written once, as a DuckDB table macro, and the database models
 |:--|:--|--:|
 | 🐍 Python (pytest, Hypothesis) | Capture, parsing of JSON-stat and SDMX, the dating rules, the as-of query as property tests, OECD editions, archive loading, revision measures, the weekly feed, every endpoint, CORS and headers, the files the website reads | **91** |
 | 🧱 dbt | Checks that values are present, unique and from the allowed list, on the models and sources | **34** |
-| 🧩 Web (Vitest) | What was known on a day, first releases, the shape of the ground, the wind, and how figures are written | **17** |
+| 🧩 Web (Vitest) | What was known on a day, first releases, the shape of the ground, the wind, and how figures are written | **18** |
 
 CI runs them all, plus lint and a production build of the site, on every push. No test calls a live source.
 
